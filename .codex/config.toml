@@ -1,0 +1,111 @@
+[mcp_servers.agentrouter-mesh]
+command = "python3"
+args = ["scripts/mcp_agentrouter.py"]
+
+[mcp_servers.antigravity-doctor]
+command = "wsl.exe"
+args = [
+    "-d",
+    "Ubuntu",
+    "--",
+    "python3",
+    "/home/asus/code/marzneshin-agent-os/scripts/mcp_antigravity_doctor.py",
+]
+
+[mcp_servers.aws-bedrock-credits]
+command = "wsl.exe"
+args = [
+    "-d",
+    "Ubuntu",
+    "--",
+    "python3",
+    "/home/asus/code/marzneshin-agent-os/scripts/mcp_aws_bedrock.py",
+]
+
+[mcp_servers.context7]
+command = "npx"
+args = [
+    "-y",
+    "@upstash/context7-mcp",
+]
+
+[mcp_servers.ecc-harness]
+command = "wsl.exe"
+args = [
+    "-d",
+    "Ubuntu",
+    "--",
+    "python3",
+    "/home/asus/code/marzneshin-agent-os/scripts/mcp_ecc.py",
+]
+
+[mcp_servers.freellm-pool]
+command = "wsl.exe"
+args = [
+    "-d",
+    "Ubuntu",
+    "--",
+    "python3",
+    "/home/asus/code/marzneshin-agent-os/scripts/mcp_freellm.py",
+]
+
+[mcp_servers.grounded-notebook]
+command = "wsl.exe"
+args = [
+    "-d",
+    "Ubuntu",
+    "--",
+    "python3",
+    "/home/asus/code/marzneshin-agent-os/scripts/mcp_grounded_notebook.py",
+]
+
+[mcp_servers.laya-typed-decisions]
+command = "wsl.exe"
+args = [
+    "-d",
+    "Ubuntu",
+    "--",
+    "python3",
+    "/home/asus/code/marzneshin-agent-os/scripts/mcp_laya.py",
+]
+
+[mcp_servers.marzneshin-langgraph]
+url = "http://127.0.0.1:8005/sse"
+
+[mcp_servers.memwal]
+command = "npx"
+args = [
+    "-y",
+    "@mysten-incubation/memwal-mcp",
+]
+
+[mcp_servers.playwright]
+command = "npx"
+args = [
+    "-y",
+    "@playwright/mcp@latest",
+]
+
+[mcp_servers.reason-network]
+command = "wsl.exe"
+args = [
+    "-d",
+    "Ubuntu",
+    "--",
+    "/home/asus/.local/bin/reason-network",
+    "mcp",
+]
+
+[mcp_servers.tavily]
+command = "python3"
+args = ["scripts/mcp_tavily.py"]
+
+[mcp_servers.webcmd-browser]
+command = "wsl.exe"
+args = [
+    "-d",
+    "Ubuntu",
+    "--",
+    "python3",
+    "/home/asus/code/marzneshin-agent-os/scripts/mcp_webcmd.py",
+]
