@@ -1,0 +1,1 @@
+{"actor":{"id":"compact","kind":"system"},"actor_seq":421,"event_id":"01M8ZZ096FBB1W69K8D46D6F2J","payload":{"event_count":4,"gaps_detected":0,"rebuild":false,"world":"prod"},"redacted":false,"redaction_map":[],"schema_version":"2.0.0","subject":{"id":"STATE.json","kind":"state"},"trust":"internal","ts":"2026-12-04T07:23:52.399Z","type":"state.compacted","world":"prod"}
