@@ -20,16 +20,18 @@ import socket
 import subprocess
 import sys
 import tempfile
-import time
-from datetime import datetime, timezone
 from pathlib import Path
 
 if __package__:
     from .killswitch_state import PAUSED, RUNNING, STOPPED, read_verdict
+    from .lib.clock import RealClock
     from .sensitive_paths import is_sensitive_path
 else:
     from killswitch_state import PAUSED, RUNNING, STOPPED, read_verdict
+    from lib.clock import RealClock
     from sensitive_paths import is_sensitive_path
+
+_CLOCK = RealClock()
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -91,7 +93,7 @@ class SyncLock:
                 return self
             except FileExistsError:
                 try:
-                    age = time.time() - self.lock_path.stat().st_mtime
+                    age = _CLOCK.now().timestamp() - self.lock_path.stat().st_mtime
                     if age > 600:
                         self.lock_path.unlink(missing_ok=True)
                         continue
@@ -110,7 +112,7 @@ class SyncLock:
 
 
 def utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return _CLOCK.now().isoformat()
 
 
 def log(msg: str, log_file: Path = LOG_FILE) -> None:
@@ -287,11 +289,19 @@ def ahead_behind(local_ref: str, remote_ref: str, root: Path = PROJECT_ROOT) -> 
 
 def run_two_key_gate(root: Path = PROJECT_ROOT) -> tuple[bool, str]:
     gate_script = Path(root) / "scripts" / "two_key_gate.py"
-    if not gate_script.exists():
-        return False, "scripts/two_key_gate.py not found"
-    res = run_cmd([sys.executable, str(gate_script), "run"], cwd=root, timeout=600, check=False)
+    if gate_script.exists():
+        res = run_cmd([sys.executable, str(gate_script), "run"], cwd=root, timeout=600, check=False)
+        if res.returncode == 0:
+            return True, "Two-Key verification APPROVED"
+        tail = (res.stderr.strip() or res.stdout.strip()).splitlines()[-5:]
+        return False, " | ".join(tail)
+
+    verify_script = Path(root) / "scripts" / "verify.py"
+    if not verify_script.exists():
+        return False, "neither scripts/two_key_gate.py nor scripts/verify.py found"
+    res = run_cmd([sys.executable, str(verify_script), "--all"], cwd=root, timeout=600, check=False)
     if res.returncode == 0:
-        return True, "Two-Key verification APPROVED"
+        return True, "verify.py --all PASSED"
     tail = (res.stderr.strip() or res.stdout.strip()).splitlines()[-5:]
     return False, " | ".join(tail)
 
@@ -687,10 +697,10 @@ def watch_loop(args: argparse.Namespace) -> int:
                 return 0
             if verdict == PAUSED:
                 write_status({"daemon": "paused_by_killswitch", "timestamp": utc_now()})
-                time.sleep(args.poll_interval)
+                _CLOCK.sleep(args.poll_interval)
                 continue
 
-            now = time.time()
+            now = _CLOCK.now().timestamp()
             if not args.no_pull and (now - last_inbound >= args.interval):
                 last_inbound = now
                 res = run_cycle(
@@ -724,7 +734,7 @@ def watch_loop(args: argparse.Namespace) -> int:
                 )
                 log(f"Outbound sync: {json.dumps(res.get('outbound') or res.get('error'))}")
 
-            time.sleep(args.poll_interval)
+            _CLOCK.sleep(args.poll_interval)
     except KeyboardInterrupt:
         log("Sync Fabric received SIGINT — shutting down cleanly.")
         write_status({"daemon": "stopped", "timestamp": utc_now()})

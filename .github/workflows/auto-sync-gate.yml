@@ -28,15 +28,15 @@ jobs:
        github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
 
@@ -48,6 +48,9 @@ jobs:
 
       - name: Build, consistency, skills, and test gates
         run: |
+          if [ -f scripts/verify.py ]; then
+            python scripts/verify.py --all
+          fi
           if [ -f package.json ]; then
             npm run build
             npm run skills:check
@@ -81,7 +84,7 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
