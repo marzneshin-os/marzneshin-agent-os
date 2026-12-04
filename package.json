@@ -34,7 +34,13 @@
     "consistency:check": "tsx scripts/orchestrator/consistency-guardian.ts",
     "daemon": "python scripts/autonomous_daemon.py",
     "daemon:sync": "python scripts/autonomous_daemon.py --auto-sync",
-    "hooks:install": "python scripts/install_hooks.py"
+    "hooks:install": "python scripts/install_hooks.py",
+    "sync:once": "python scripts/sync_fabric.py once",
+    "sync:watch": "python scripts/sync_fabric.py watch",
+    "sync:status": "python scripts/sync_fabric.py status",
+    "sync:install": "python scripts/sync_service.py install",
+    "sync:uninstall": "python scripts/sync_service.py uninstall",
+    "sync:service:status": "python scripts/sync_service.py status"
   },
   "keywords": [
     "ai",

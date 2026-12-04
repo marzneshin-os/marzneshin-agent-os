@@ -224,7 +224,7 @@ describe("workspace Antigravity hook registration", () => {
     const pre = (guard["PreToolUse"] as { matcher: string }[])[0]!.matcher;
     expect(pre.split("|")).toContain("multi_replace_file_content");
     expect(pre.split("|")).toContain("run_command");
-    expect(allCommands(guard)).toEqual(expect.arrayContaining(["node ./plugin/scripts/antigravity-bridge.mjs SessionStart --guard-only"]));
+    expect(allCommands(guard)).toEqual(expect.arrayContaining(["node ../plugin/scripts/antigravity-bridge.mjs SessionStart --guard-only"]));
     expect(allCommands(guard).every((command) => command.endsWith("--guard-only"))).toBe(true);
   });
 });

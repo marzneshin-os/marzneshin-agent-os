@@ -4,6 +4,12 @@ All notable changes to agentmemory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Aligned `test/antigravity-connect-hooks.test.ts` with `.agents/hooks.json` (`node ../plugin/scripts/antigravity-bridge.mjs`) to match Antigravity's `.agents/` hook execution working directory.
+- Regenerated drifted skill reference docs (`plugin/skills/*/REFERENCE.md`) via `npm run skills:gen` so `npm run skills:check` passes cleanly (23 skills checked).
+
 ## [0.9.29] — 2026-08-16
 
 Release wave in two parts. Recall quality: hybrid ranking reaches the primary recall path, lessons get a real index, every record learns where it came from, the knowledge graph populates keyless, and agent scoping threads through all save paths — plus connector parity for pi and Codex, a new DeepSeek Harness connector, current provider model defaults, and a viewer clarity pass. Foundation: the `.env` file now applies everywhere, imports become searchable, consolidation runs on session stop, twelve MCP-only agents get activated on connect, and every capture surface agrees on what "project" means. No breaking changes; read the upgrade notes for behavior changes you will notice.
