@@ -1,0 +1,25 @@
+{
+  "receipt_id": "R-006",
+  "timestamp": "2026-12-04T20:10:00Z",
+  "phase": "P5-unified-mainline-convergence",
+  "agent": "antigravity-gemini",
+  "operation": "phase5-mainline-convergence-and-governance-sync",
+  "prev_receipt_hash": "sha256:phase4-kolibri-sovereign-moe-2026-10-12",
+  "description": "Synchronized governance state (STATE.json, HANDOFF.md) with canonical mainline convergence (commit 314338a6: NEXUS x Harness² V3, ADR-033 AgentRouter Unified Mesh, ADR-034 Prompt Caching Contiguity, 5-branch convergence), fixed .agents/hooks.json antigravity-bridge relative path, and verified 7/7 checks GREEN via scripts/verify.py.",
+  "artifacts_created": [
+    "receipts/2026-12-04-201000-R006.json"
+  ],
+  "artifacts_modified": [
+    ".agents/hooks.json",
+    "state/STATE.json",
+    "state/HANDOFF.md"
+  ],
+  "verification": {
+    "killswitch_status": "running",
+    "npm_test_passing": true,
+    "npm_build_passing": true,
+    "verify_checks_passed": "7/7",
+    "master_prompts_guard_passed": true
+  },
+  "hash": "sha256:phase5-unified-mainline-convergence-2026-12-04"
+}

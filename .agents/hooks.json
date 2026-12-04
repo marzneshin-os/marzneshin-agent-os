@@ -1,4 +1,4 @@
-﻿{
+{
   "superpowers-check": {
     "enabled": true,
     "PreInvocation": [
@@ -27,7 +27,7 @@
     "SessionStart": [
       {
         "type": "command",
-        "command": "node ./plugin/scripts/antigravity-bridge.mjs SessionStart --guard-only",
+        "command": "node ../plugin/scripts/antigravity-bridge.mjs SessionStart --guard-only",
         "timeout": 10
       }
     ],
@@ -37,7 +37,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node ./plugin/scripts/antigravity-bridge.mjs PreToolUse --guard-only",
+            "command": "node ../plugin/scripts/antigravity-bridge.mjs PreToolUse --guard-only",
             "timeout": 10
           }
         ]
@@ -49,7 +49,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node ./plugin/scripts/antigravity-bridge.mjs PostToolUse --guard-only",
+            "command": "node ../plugin/scripts/antigravity-bridge.mjs PostToolUse --guard-only",
             "timeout": 10
           }
         ]
@@ -58,7 +58,7 @@
     "Stop": [
       {
         "type": "command",
-        "command": "node ./plugin/scripts/antigravity-bridge.mjs Stop --guard-only",
+        "command": "node ../plugin/scripts/antigravity-bridge.mjs Stop --guard-only",
         "timeout": 10
       }
     ]
