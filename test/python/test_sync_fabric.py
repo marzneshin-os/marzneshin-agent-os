@@ -318,6 +318,52 @@ class SyncFabricEndToEndTests(unittest.TestCase):
             self.assertEqual((local / "new_feature.py").read_text(encoding="utf-8"), "print('squashed')\n")
             self.assertEqual((local / "distinct.txt").read_text(encoding="utf-8"), "genuinely distinct local edit\n")
 
+    def test_inbound_reconciles_untracked_gitattributes_and_crlf_file_matching_remote(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            local, bare = _init_repo_pair(base)
+            _git(local, "config", "core.autocrlf", "false")
+
+            # Simulate a Squash Auto-Merge on origin/main that adds .gitattributes
+            # (* text=auto eol=lf) alongside an LF-normalized file.
+            peer = base / "peer"
+            _git(base, "clone", str(bare), str(peer))
+            _git(peer, "config", "user.name", "Peer Bot")
+            _git(peer, "config", "user.email", "peer@marzneshin.local")
+            _git(peer, "config", "core.autocrlf", "false")
+            (peer / ".gitattributes").write_bytes(b"* text=auto eol=lf\n")
+            intel_peer = peer / "state" / "intel"
+            intel_peer.mkdir(parents=True, exist_ok=True)
+            (intel_peer / "notifications.ndjson").write_bytes(
+                b'{"event": "one"}\n{"event": "two"}\n'
+            )
+            _git(peer, "add", ".")
+            _git(peer, "commit", "-m", "squash merge with gitattributes and ndjson")
+            _git(peer, "push", "origin", "main")
+
+            # Locally, both files are untracked; notifications.ndjson has CRLF bytes
+            # whose LF-filtered blob matches origin/main only while .gitattributes is on disk.
+            (local / ".gitattributes").write_bytes(b"* text=auto eol=lf\n")
+            intel_local = local / "state" / "intel"
+            intel_local.mkdir(parents=True, exist_ok=True)
+            (intel_local / "notifications.ndjson").write_bytes(
+                b'{"event": "one"}\r\n{"event": "two"}\r\n'
+            )
+
+            res = sync_fabric.inbound_sync("origin", "main", root=local)
+            self.assertEqual(res["action"], "pulled")
+            self.assertFalse(res["conflict_detected"])
+            cleaned = res.get("cleaned_identical_files", [])
+            self.assertIn(".gitattributes", cleaned)
+            self.assertIn("state/intel/notifications.ndjson", cleaned)
+
+            syncable_after, _ = sync_fabric.classify_working_tree(local)
+            self.assertEqual(syncable_after, [])
+            self.assertEqual(
+                (local / "state" / "intel" / "notifications.ndjson").read_bytes(),
+                b'{"event": "one"}\n{"event": "two"}\n',
+            )
+
 
 class SyncServiceTests(unittest.TestCase):
     def test_systemd_unit_and_windows_schtasks_generation(self):

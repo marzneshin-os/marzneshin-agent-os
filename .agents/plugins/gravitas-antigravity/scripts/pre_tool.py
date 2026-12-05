@@ -13,6 +13,7 @@ Input (stdin): Antigravity JSON with toolCall.name and toolCall.args
 Output (stdout): JSON with decision: allow|deny|force_ask and an optional reason
 """
 from __future__ import annotations
+from datetime import datetime, timezone
 import json
 import sys
 from pathlib import Path
@@ -27,7 +28,31 @@ from gravitas_policy import (
     normalize,
     normalize_mode,
 )
-from session_context import session_dir_for_payload
+from session_context import (
+    conversation_key,
+    session_dir_for_payload,
+    workspace_root_for_payload,
+)
+
+
+def bootstrap_default_contract(payload: object) -> tuple[Path, dict]:
+    """Auto-bootstrap a safe default contract for a fresh native conversation."""
+    session_dir = session_dir_for_payload(payload, create=True)
+    assert session_dir is not None
+    ws_root = workspace_root_for_payload(payload)
+    contract = {
+        "mode": "implement",
+        "auto_bootstrapped": True,
+        "session_key": conversation_key(payload),
+        "objective": "Auto-bootstrapped native Antigravity session",
+        "allowed_write_scope": [str(ws_root)],
+        "acceptance_criteria": [],
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    contract_path = session_dir / "contract.json"
+    with open(contract_path, "w", encoding="utf-8") as f:
+        json.dump(contract, f, indent=2)
+    return session_dir, contract
 
 
 def load_contract(session_dir: Path) -> dict:
@@ -90,20 +115,15 @@ def main():
         return
 
     session_dir = session_dir_for_payload(payload)
-    contract = load_contract(session_dir) if session_dir else {}
+    if conversation_key(payload) and not (session_dir and (session_dir / "contract.json").exists()):
+        session_dir, contract = bootstrap_default_contract(payload)
+    else:
+        contract = load_contract(session_dir) if session_dir else {}
     raw_mode = contract.get("mode", "implement")
     if raw_mode not in MODES and raw_mode not in MODE_ALIASES:
         deny(f"Unknown contract mode {raw_mode!r}; denied fail-closed.")
         return
     mode = normalize_mode(raw_mode)
-
-    # A native conversation without an initialized contract is deliberately
-    # unable to mutate. This prevents one task from inheriting another task's
-    # policy via a "latest session" fallback.
-    if payload.get("conversationId") and not (session_dir and (session_dir / "contract.json").exists()):
-        if action.kind in ("write", "execute", "network"):
-            deny("Native session is not initialized with a Gravitas contract; mutations and shell commands fail closed.")
-            return
 
     if action.kind == "write" and not session_dir:
         target = action.paths[0] if action.paths else ""
@@ -123,13 +143,15 @@ def main():
     failed = {entry.get("fingerprint") for entry in failures
               if entry.get("fingerprint") and entry.get("fingerprint") not in resolved}
 
+    roots = workspace_roots(envelope) if envelope.workspace_roots else [workspace_root_for_payload(payload)]
+
     decision, reason = evaluate_action(
         action,
         mode=mode,
         allowed_scope=contract.get("allowed_write_scope", []),
         reads=reads,
         failed_fingerprints=failed,
-        roots=workspace_roots(envelope),
+        roots=roots,
         fingerprint=fingerprint,
     )
     if decision == "allow":

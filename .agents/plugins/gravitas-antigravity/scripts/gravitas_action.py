@@ -796,7 +796,13 @@ def antigravity_envelope(payload: object) -> tuple[HostEnvelope, Action] | tuple
         name, args = payload.get("tool_name"), payload.get("tool_input", {})
     if not isinstance(name, str) or not isinstance(args, dict):
         return None, None
-    raw_roots = payload.get("workspacePaths") or payload.get("workspace_paths") or []
+    raw_roots = (
+        payload.get("workspaceRoots")
+        or payload.get("workspace_roots")
+        or payload.get("workspacePaths")
+        or payload.get("workspace_paths")
+        or []
+    )
     roots = [str(value) for value in raw_roots if isinstance(value, str) and value]
     conversation = payload.get("conversationId") or payload.get("conversation_id") or ""
     envelope = HostEnvelope(tool=canonical_tool(name), args=args,
