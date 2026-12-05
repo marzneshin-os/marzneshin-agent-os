@@ -3,18 +3,18 @@
   "budget": {
     "day": "2026-12-05",
     "forecast": {
-      "tokens": 0,
-      "usd": 0.0
+      "tokens": 2121,
+      "usd": 0.005
     },
     "state": "normal",
-    "tokens_spent_today": 0,
-    "usd_spent_today": 0.0,
-    "utilization": 0.0
+    "tokens_spent_today": 1200,
+    "usd_spent_today": 0.0028,
+    "utilization": 0.0003
   },
   "canary": {
     "active_experiments": 0
   },
-  "compacted_event_hash": "sha256:75bfac3217468e681cf612c549d5d9445f61c6a98dd528df053275c0da292c62",
+  "compacted_event_hash": "sha256:231c5d901398e787859951035d6d8edf4586e01dbcb06f7fa187c1343bef0d9c",
   "compacted_from": {
     "actor_seq_watermarks": {
       "prod:agent-adversarial-reviewer": 3,
@@ -41,28 +41,28 @@
       "prod:system-a2a-router": 2,
       "prod:system-bootstrap": 3,
       "prod:system-coldrestore": 29,
-      "prod:system-compact": 427,
+      "prod:system-compact": 428,
       "prod:system-events": 5,
       "prod:system-reaper": 14,
       "prod:system-system": 255,
       "prod:system-watchdog": 20971
     },
-    "event_count": 9,
-    "event_hash": "sha256:75bfac3217468e681cf612c549d5d9445f61c6a98dd528df053275c0da292c62",
-    "until_ts": "2026-12-05T07:41:57.237Z",
+    "event_count": 10,
+    "event_hash": "sha256:231c5d901398e787859951035d6d8edf4586e01dbcb06f7fa187c1343bef0d9c",
+    "until_ts": "2026-12-05T13:34:26.624Z",
     "window": [
       "2026-12-03",
       "2026-12-05"
     ]
   },
-  "compacted_from_events": 9,
+  "compacted_from_events": 10,
   "experiments": {
     "active": 0,
     "killed": 0,
     "shipped": 0,
     "total": 0
   },
-  "generated_at": "2026-12-05T07:41:57.237Z",
+  "generated_at": "2026-12-05T13:34:26.625Z",
   "generated_by": "compact.py",
   "growth": {
     "funnel_overall_conversion": 0.0,
@@ -70,16 +70,16 @@
     "paid_users": 0
   },
   "kill_switch": {
-    "fail_closed_engaged": true,
-    "freshness_s": 11968.991772,
+    "fail_closed_engaged": false,
+    "freshness_s": 0.322493,
     "global": false,
-    "read_at": "2026-12-05T07:41:57.233Z",
+    "read_at": "2026-12-05T13:34:26.618Z",
     "read_from": [
       "K1:state/KILL",
       "K2:env/KILL_SWITCH"
     ],
     "scoped": [],
-    "verdict": "unknown"
+    "verdict": "running"
   },
   "kpis": {
     "crash_rate": 0.1765,
