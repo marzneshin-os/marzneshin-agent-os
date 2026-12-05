@@ -101,12 +101,23 @@ def load_failures(session_dir: Path) -> list:
 
 
 def count_stop_gate_cycles(session_dir: Path) -> int:
-    """Count how many times the stop gate has fired in this session."""
+    """Count how many continue cycles the stop gate has fired in this session."""
     gate_log = session_dir / "stop_gate.log"
     if not gate_log.exists():
         return 0
+    count = 0
     with open(gate_log) as f:
-        return sum(1 for line in f if line.strip())
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                entry = json.loads(line)
+                if entry.get("decision") == "continue":
+                    count += 1
+            except json.JSONDecodeError:
+                count += 1
+    return count
 
 
 def record_stop_gate_cycle(session_dir: Path, decision: str, reason: str):
@@ -144,6 +155,34 @@ def main():
         print(json.dumps({"decision": "allow"}))
         return
 
+    # Circuit breaker: checked BEFORE contract validation so missing/invalid
+    # contracts can never cause an infinite loop. After 3+ continue cycles,
+    # terminate safely as EXPLICITLY UNVERIFIED (never a false PASS).
+    cycle_count = count_stop_gate_cycles(session_dir)
+    if cycle_count >= 3:
+        contract_cb = load_contract(session_dir)
+        evidence_cb = load_evidence(session_dir)
+        if contract_cb is not None:
+            states_cb = criterion_states(contract_cb, evidence_cb)
+            deficit_cb = evidence_deficit(contract_cb, states_cb)
+            detail = "; ".join(f"{d['criterion']} ({d['status']})" for d in deficit_cb[:5])
+        else:
+            deficit_cb = []
+            detail = "contract is missing or invalid"
+        reason = (
+            "Completion gate circuit breaker: 3+ verification cycles. "
+            "Terminating as UNVERIFIED, not as completion"
+            + (f": {detail}" if detail else "")
+        )
+        record_stop_gate_cycle(session_dir, "allow-unverified", reason)
+        print(json.dumps({
+            "decision": "allow",
+            "unverified": True,
+            "reason": reason,
+            "deficit": deficit_cb,
+        }))
+        return
+
     contract = load_contract(session_dir)
     if contract is None:
         reason = "Completion gate: contract is missing or invalid; cannot verify completion"
@@ -152,7 +191,9 @@ def main():
         return
 
     acceptance_criteria = contract.get("acceptance_criteria")
-    if not isinstance(acceptance_criteria, list) or not acceptance_criteria:
+    is_auto_bootstrapped = contract.get("auto_bootstrapped") is True
+    has_explicit_criteria = isinstance(acceptance_criteria, list) and len(acceptance_criteria) > 0
+    if not has_explicit_criteria and not is_auto_bootstrapped:
         reason = "Completion gate: contract declares no acceptance criteria; define what done means before stopping"
         record_stop_gate_cycle(session_dir, "continue", reason)
         print(json.dumps({"decision": "continue", "reason": reason}))
@@ -177,77 +218,63 @@ def main():
         print(json.dumps({"decision": "continue", "reason": reason}))
         return
 
-    # Circuit breaker: after 3+ cycles terminate safely as EXPLICITLY
-    # UNVERIFIED (allows the host to stop without ever reporting false PASS).
-    cycle_count = count_stop_gate_cycles(session_dir)
-    if cycle_count >= 3:
-        states_cb = criterion_states(contract, evidence)
-        deficit_cb = evidence_deficit(contract, states_cb)
-        reason = ("Completion gate circuit breaker: 3+ verification cycles. "
-                  "Terminating as UNVERIFIED, not as completion: "
-                  + "; ".join(f"{d['criterion']} ({d['status']})" for d in deficit_cb[:5]))
-        record_stop_gate_cycle(session_dir, "allow-unverified", reason)
-        print(json.dumps({
-            "decision": "allow",
-            "unverified": True,
-            "reason": reason,
-            "deficit": deficit_cb,
-        }))
-        return
+    # Explicit user/task contracts with acceptance criteria enforce strict
+    # completion gating; auto-bootstrapped contracts with no explicit criteria
+    # skip criteria/validator checks and still enforce background tasks & failures.
+    if has_explicit_criteria:
+        # Acceptance criteria gate on fresh owned evidence only. Stale PASS
+        # (written before the final mutation), SUPPORTED, FAIL, BLOCKED, and
+        # UNVERIFIABLE all block with the deficit action attached.
+        states = criterion_states(contract, evidence)
+        deficit = {item["criterion"]: item for item in evidence_deficit(contract, states)}
+        uncovered = []
+        for index, criterion in enumerate(acceptance_criteria, 1):
+            identifier = criterion_id(criterion, index)
+            if states.get(identifier, {}).get("status") != "PASS":
+                need = deficit.get(identifier, {}).get("needed", "record evidence")
+                uncovered.append(f"{criterion_label(criterion, index)} [{need}]")
 
-    # Acceptance criteria gate on fresh owned evidence only. Stale PASS
-    # (written before the final mutation), SUPPORTED, FAIL, BLOCKED, and
-    # UNVERIFIABLE all block with the deficit action attached.
-    states = criterion_states(contract, evidence)
-    deficit = {item["criterion"]: item for item in evidence_deficit(contract, states)}
-    uncovered = []
-    for index, criterion in enumerate(acceptance_criteria, 1):
-        identifier = criterion_id(criterion, index)
-        if states.get(identifier, {}).get("status") != "PASS":
-            need = deficit.get(identifier, {}).get("needed", "record evidence")
-            uncovered.append(f"{criterion_label(criterion, index)} [{need}]")
+        if uncovered:
+            reason = (
+                f"Completion gate: {len(uncovered)} acceptance criteria have no verification evidence: "
+                + "; ".join(f'"{c}"' for c in uncovered[:3])
+                + (" and more" if len(uncovered) > 3 else "")
+                + ". Run the required validators and record evidence before stopping."
+            )
+            record_stop_gate_cycle(session_dir, "continue", reason)
+            print(json.dumps({"decision": "continue", "reason": reason}))
+            return
 
-    if uncovered:
-        reason = (
-            f"Completion gate: {len(uncovered)} acceptance criteria have no verification evidence: "
-            + "; ".join(f'"{c}"' for c in uncovered[:3])
-            + (" and more" if len(uncovered) > 3 else "")
-            + ". Run the required validators and record evidence before stopping."
+        # Legacy command fragments are retained only as a migration diagnostic. New
+        # contracts name validators, which are matched by ID and captured exit code.
+        required_validators = contract.get("required_validators", [])
+        declared_validators = {
+            validator.get("id"): validator
+            for validator in contract.get("validators", [])
+            if isinstance(validator, dict) and isinstance(validator.get("id"), str)
+        }
+        required_validator_ids = list(declared_validators)
+        missing_validators = [
+            validator for validator in required_validators
+            if not any(
+                legacy_requirement_met(validator, entry) and owned_validator_pass(entry) and is_fresh(entry, evidence)
+                for entry in evidence
+            )
+        ]
+        missing_validators.extend(
+            validator_id for validator_id in required_validator_ids
+            if not any(
+                entry.get("validator_id") == validator_id
+                and declared_validator_pass(entry, declared_validators[validator_id])
+                and is_fresh(entry, evidence)
+                for entry in evidence
+            )
         )
-        record_stop_gate_cycle(session_dir, "continue", reason)
-        print(json.dumps({"decision": "continue", "reason": reason}))
-        return
-
-    # Legacy command fragments are retained only as a migration diagnostic. New
-    # contracts name validators, which are matched by ID and captured exit code.
-    required_validators = contract.get("required_validators", [])
-    declared_validators = {
-        validator.get("id"): validator
-        for validator in contract.get("validators", [])
-        if isinstance(validator, dict) and isinstance(validator.get("id"), str)
-    }
-    required_validator_ids = list(declared_validators)
-    missing_validators = [
-        validator for validator in required_validators
-        if not any(
-            legacy_requirement_met(validator, entry) and owned_validator_pass(entry) and is_fresh(entry, evidence)
-            for entry in evidence
-        )
-    ]
-    missing_validators.extend(
-        validator_id for validator_id in required_validator_ids
-        if not any(
-            entry.get("validator_id") == validator_id
-            and declared_validator_pass(entry, declared_validators[validator_id])
-            and is_fresh(entry, evidence)
-            for entry in evidence
-        )
-    )
-    if missing_validators:
-        reason = "Completion gate: required validators missing or failing: " + ", ".join(missing_validators)
-        record_stop_gate_cycle(session_dir, "continue", reason)
-        print(json.dumps({"decision": "continue", "reason": reason}))
-        return
+        if missing_validators:
+            reason = "Completion gate: required validators missing or failing: " + ", ".join(missing_validators)
+            record_stop_gate_cycle(session_dir, "continue", reason)
+            print(json.dumps({"decision": "continue", "reason": reason}))
+            return
 
     running_tasks = [task for task in state.get("background_tasks", []) if task.get("status") == "running"]
     if running_tasks:

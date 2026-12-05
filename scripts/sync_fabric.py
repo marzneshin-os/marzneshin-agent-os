@@ -532,7 +532,9 @@ def inbound_sync(
             raise SyncFabricError(f"failed to stash local edits before inbound pull: {stash_res.stderr.strip()}")
         stashed = "No local changes to save" not in stash_res.stdout
 
-    removed_identical_untracked: list[tuple[Path, bytes, str]] = []
+    # Pass 1: inspect all candidate untracked files while `.gitattributes` remains
+    # on disk so `git hash-object` applies line-ending/text filters consistently.
+    matched_identical_untracked: list[tuple[Path, bytes, str]] = []
     for status, rel_path in syncable:
         if status != "??":
             continue
@@ -544,8 +546,11 @@ def inbound_sync(
             continue
         local_blob_res = git(["hash-object", "--", rel_path], root=root, check=False)
         if local_blob_res.returncode == 0 and local_blob_res.stdout.strip() == remote_blob:
-            removed_identical_untracked.append((local_path, local_path.read_bytes(), rel_path))
-            local_path.unlink()
+            matched_identical_untracked.append((local_path, local_path.read_bytes(), rel_path))
+
+    # Pass 2: unlink collected files after all hash-object checks finish,
+    # preserving rollback on unlink/merge failure.
+    removed_identical_untracked: list[tuple[Path, bytes, str]] = []
 
     def _restore_untracked() -> None:
         for local_path, content, _ in removed_identical_untracked:
@@ -553,6 +558,10 @@ def inbound_sync(
             local_path.write_bytes(content)
 
     try:
+        for local_path, content, rel_path in matched_identical_untracked:
+            local_path.unlink()
+            removed_identical_untracked.append((local_path, content, rel_path))
+
         pull_res = git(["merge", "--ff-only", remote_ref], root=root, check=False)
         if pull_res.returncode != 0:
             _restore_untracked()
