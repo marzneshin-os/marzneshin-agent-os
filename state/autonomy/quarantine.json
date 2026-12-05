@@ -3,8 +3,8 @@
     "capability": "canary.deploy",
     "demoted_from": "L0",
     "demoted_to": "L0",
-    "quarantine_until": "2026-12-08T08:05:41.341Z",
-    "quarantined_at": "2026-12-05T08:05:41.387Z",
+    "quarantine_until": "2026-12-08T13:07:04.875Z",
+    "quarantined_at": "2026-12-05T13:07:04.877Z",
     "reason": "CSR dropped below 0.95"
   }
 }

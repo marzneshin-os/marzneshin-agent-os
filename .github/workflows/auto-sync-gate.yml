@@ -46,8 +46,15 @@ jobs:
             npm install --legacy-peer-deps --no-audit --no-fund
           fi
 
-      - name: Build, consistency, skills, and test gates
+      - name: Build, consistency, skills, README governance, and test gates
         run: |
+          if [ -f scripts/readme_sync.py ]; then
+            python scripts/readme_sync.py --check
+            echo "### Executive README Impact Audit (Auto-Sync)" >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            python scripts/readme_sync.py --impact --range origin/main...HEAD | tee -a "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
           if [ -f scripts/verify.py ]; then
             python scripts/verify.py --all
           fi

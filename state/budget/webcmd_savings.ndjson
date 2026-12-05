@@ -73,3 +73,5 @@
 {"ts": "2026-11-11T11:54:17.141002+00:00", "domain": "docs.example.com", "action": "learn_route", "raw_chars": 2150, "compressed_chars": 611, "tokens_saved": 385, "savings_ratio": 0.7158}
 {"ts": "2026-12-05T08:09:01.427187+00:00", "domain": "docs.example.com", "action": "learn_route", "raw_chars": 2150, "compressed_chars": 611, "tokens_saved": 385, "savings_ratio": 0.7158}
 {"ts": "2026-12-05T08:09:01.528297+00:00", "domain": "docs.example.com", "action": "learn_route", "raw_chars": 2150, "compressed_chars": 611, "tokens_saved": 385, "savings_ratio": 0.7158}
+{"ts": "2026-12-05T13:13:49.953812+00:00", "domain": "docs.example.com", "action": "learn_route", "raw_chars": 2150, "compressed_chars": 611, "tokens_saved": 385, "savings_ratio": 0.7158}
+{"ts": "2026-12-05T13:13:49.973701+00:00", "domain": "docs.example.com", "action": "learn_route", "raw_chars": 2150, "compressed_chars": 611, "tokens_saved": 385, "savings_ratio": 0.7158}

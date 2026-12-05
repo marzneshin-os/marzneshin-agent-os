@@ -1,0 +1,88 @@
+# readme-sync — Executive README Governance & Automated Sync Workflow
+# Runs on push to main and manual dispatch:
+#   1. Deterministically synchronizes AUTO-marked README.md blocks from repo SSoT.
+#   2. Computes the Executive Change-Impact verdict for the latest commit/push.
+#   3. Opens or updates a clean PR (`chore(readme): sync README.md with repo truth`)
+#      whenever deterministic drift is detected, attaching any executive prose
+#      review recommendations for human/CEO sign-off.
+name: readme-sync
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: readme-sync-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sync-readme:
+    name: Executive README Sync & Impact Audit
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run deterministic README sync
+        id: sync
+        run: |
+          python3 scripts/readme_sync.py --update
+          if git diff --quiet README.md; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compute Executive Change-Impact Report
+        id: impact
+        run: |
+          RANGE="HEAD~1..HEAD"
+          if ! git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+            RANGE="HEAD"
+          fi
+          python3 scripts/readme_sync.py --impact --range "$RANGE" | tee /tmp/readme_impact.txt
+          echo "### Executive README Governance Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/readme_impact.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update README sync PR when drift was corrected
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="chore/readme-sync"
+          git config user.name "marzneshin-readme-bot[bot]"
+          git config user.email "marzneshin-readme-bot@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add README.md
+          git commit -m "chore(readme): sync managed README sections with repo SSoT [readme-reviewed]"
+          git push origin "$BRANCH" --force-with-lease
+
+          BODY=$(printf "Automated deterministic README.md synchronization triggered by \`%s\`.\n\n### Executive Impact Audit\n\`\`\`text\n%s\n\`\`\`\n" "${{ github.sha }}" "$(cat /tmp/readme_impact.txt)")
+          PR_NUMBER=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -z "$PR_NUMBER" ]; then
+            gh pr create \
+              --head "$BRANCH" \
+              --base main \
+              --title "chore(readme): sync README.md with repo truth" \
+              --body "$BODY"
+            PR_NUMBER=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          else
+            gh pr edit "$PR_NUMBER" --body "$BODY"
+          fi
+          if [ -n "$PR_NUMBER" ]; then
+            gh pr merge "$PR_NUMBER" --auto --squash --delete-branch || true
+          fi

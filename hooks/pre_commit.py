@@ -22,7 +22,7 @@ import subprocess
 import sys
 
 import _common as H
-from lib import receipts, redact, validate
+from lib import readme_sync, receipts, redact, validate
 
 
 def _git(*args: str) -> str:
@@ -110,6 +110,37 @@ def main() -> None:
         H.block("no task id for this commit. Set MARZ_TASK_ID, reference T-… in the "
                 "message, or stage the receipt. Every commit traces to a task (§7.2).",
                 subject_kind="commit", subject_id="staged")
+
+    # 6. Executive README governance gate (drift + strategic impact).
+    if (H.REPO_ROOT / "README.md").is_file():
+        reviewed_override = os.environ.get("MARZ_README_REVIEWED", "").strip() in ("1", "true", "yes")
+        impact = readme_sync.analyze_change_impact(
+            staged,
+            commit_message=msg,
+            reviewed_override=reviewed_override,
+        )
+        # Always enforce deterministic README freshness when README or its SSoT inputs are staged.
+        if "README.md" in staged or impact["auto_sync_sections"]:
+            chk = readme_sync.check_readme(H.REPO_ROOT)
+            if not chk["ok"]:
+                H.block(
+                    "README.md is out of sync with repository SSoT:\n  - "
+                    + "\n  - ".join(chk["problems"][:5])
+                    + "\nRun `python3 scripts/readme_sync.py --update` and stage README.md.",
+                    subject_kind="readme",
+                    subject_id="README.md",
+                )
+        if impact["needs_executive_action"]:
+            sections = ", ".join(impact["executive_review_sections"])
+            H.block(
+                f"Executive README governance ({impact['verdict']}): staged changes impact "
+                f"README sections [{sections}] but README.md is not staged. Update README.md "
+                f"or acknowledge deliberate no-prose-change via `[readme-reviewed]` in the "
+                f"commit message / MARZ_README_REVIEWED=1.",
+                subject_kind="readme",
+                subject_id="README.md",
+                payload={"verdict": impact["verdict"], "sections": impact["executive_review_sections"]},
+            )
 
     H.emit("verify.passed", "commit", "staged", {"files": len(staged), "hook": "pre_commit"})
     H.allow()

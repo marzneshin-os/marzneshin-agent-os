@@ -40,3 +40,12 @@ jobs:
       - name: sim scenarios (VS-2+)
         if: hashFiles('sim/scenarios') != ''
         run: python3 scripts/sim.py run --changed-only
+
+      - name: Executive README Impact Audit (PRs)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch origin "${{ github.base_ref }}" --depth=1 || true
+          echo "### Executive README Governance Audit" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/readme_sync.py --impact --range "origin/${{ github.base_ref }}...HEAD" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

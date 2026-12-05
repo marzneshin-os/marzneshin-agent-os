@@ -137,3 +137,6 @@
 {"ts": "2026-12-05T08:05:28.007892+00:00", "fast_path": true, "escalate": false, "confidence": 0.9427, "tokens_saved": 1200, "est_cost_saved_usd": 0.015}
 {"ts": "2026-12-05T08:08:56.546983+00:00", "fast_path": false, "escalate": true, "confidence": 0.5, "tokens_saved": 0, "est_cost_saved_usd": 0.0}
 {"ts": "2026-12-05T08:08:56.579616+00:00", "fast_path": true, "escalate": false, "confidence": 0.95, "tokens_saved": 1200, "est_cost_saved_usd": 0.015}
+{"ts": "2026-12-05T13:07:26.406413+00:00", "fast_path": true, "escalate": false, "confidence": 0.9427, "tokens_saved": 1200, "est_cost_saved_usd": 0.015}
+{"ts": "2026-12-05T13:13:48.826789+00:00", "fast_path": false, "escalate": true, "confidence": 0.5, "tokens_saved": 0, "est_cost_saved_usd": 0.0}
+{"ts": "2026-12-05T13:13:48.829174+00:00", "fast_path": true, "escalate": false, "confidence": 0.95, "tokens_saved": 1200, "est_cost_saved_usd": 0.015}
