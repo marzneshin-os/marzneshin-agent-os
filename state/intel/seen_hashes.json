@@ -1,0 +1,122 @@
+{
+  "sha256:0800e7b6ceb507f8f306157d7f28bf94cd8d97ca7bdc1f091070f6256405e038": {
+    "expert_id": "google-deepmind-adk",
+    "item_id": "intel-0800e7b6ceb5",
+    "score": 0.38,
+    "seen_at": "2026-12-05T20:41:27.972Z"
+  },
+  "sha256:08e0e96006c245bce38ed263a7d0f157d8866f7b334f9323dca8bfa5c64bfa7c": {
+    "expert_id": "arxiv-agent-systems",
+    "item_id": "intel-08e0e96006c2",
+    "score": 0.28,
+    "seen_at": "2026-12-05T20:41:27.991Z"
+  },
+  "sha256:0c65c3254cba1f599b30dab27b4e68f3637fb25a0491ee64520f04918e42728a": {
+    "expert_id": "cloudflare-engineering",
+    "item_id": "intel-0c65c3254cba",
+    "score": 0.47,
+    "seen_at": "2026-12-05T20:41:27.988Z"
+  },
+  "sha256:1ab065ad71131f206db24facede9ff7b186e45c530ab4fc2f1acb25af277d588": {
+    "expert_id": "openai-engineering",
+    "item_id": "intel-1ab065ad7113",
+    "score": 0.4,
+    "seen_at": "2026-12-05T20:41:27.975Z"
+  },
+  "sha256:210ed74e232ec29ead2051e76f14afa2a2070eab95a18360f75909430c52ab87": {
+    "expert_id": "anthropic-engineering",
+    "item_id": "intel-210ed74e232e",
+    "score": 0.34,
+    "seen_at": "2026-12-05T20:41:27.965Z"
+  },
+  "sha256:2b12a00205918442ffbe041ae4e1a63bada85a3a3381c8e44a6df13501f945f4": {
+    "expert_id": "google-deepmind-adk",
+    "item_id": "intel-2b12a0020591",
+    "score": 0.5,
+    "seen_at": "2026-12-05T20:41:27.968Z"
+  },
+  "sha256:469d3e7a51034951b3565a1c3248223df9073eff36e86898705e89c98fbf1406": {
+    "expert_id": "openai-engineering",
+    "item_id": "intel-469d3e7a5103",
+    "score": 0.52,
+    "seen_at": "2026-12-05T20:41:27.974Z"
+  },
+  "sha256:59a8999f2a77e29826a8f0267c030900dfb231ea2030945e5ce7ea5885920240": {
+    "expert_id": "anthropic-engineering",
+    "item_id": "intel-59a8999f2a77",
+    "score": 0.88,
+    "seen_at": "2026-12-05T20:41:27.963Z"
+  },
+  "sha256:68e5b338321a2c405c98f1b1b9af74f35a262e2f8b577594cf5e9ff93f201fff": {
+    "expert_id": "anthropic-engineering",
+    "item_id": "intel-68e5b338321a",
+    "score": 0.81,
+    "seen_at": "2026-12-05T20:41:27.960Z"
+  },
+  "sha256:6fbafda4d7dcf5dc272d33f4ed853ded3d12cd9c980aa54d27a4930e6fa4acf8": {
+    "expert_id": "pydantic-engineering",
+    "item_id": "intel-6fbafda4d7dc",
+    "score": 0.29,
+    "seen_at": "2026-12-05T20:41:27.987Z"
+  },
+  "sha256:9e26f8320431cc87c47881eb010033505055e52046ab2a1dac3bbca2d598be3d": {
+    "expert_id": "pydantic-engineering",
+    "item_id": "intel-9e26f8320431",
+    "score": 0.62,
+    "seen_at": "2026-12-05T20:41:27.985Z"
+  },
+  "sha256:a41d7d49ab0c5a1616170992286bcb1f25d846dbf35b0047681a8c52a81e5dd8": {
+    "expert_id": "google-deepmind-adk",
+    "item_id": "intel-a41d7d49ab0c",
+    "score": 0.65,
+    "seen_at": "2026-12-05T20:41:27.968Z"
+  },
+  "sha256:ac7207bb2111d47542ddf37360f6c93cd37faa6ce9e988eb4978d82725523163": {
+    "expert_id": "google-deepmind-adk",
+    "item_id": "intel-ac7207bb2111",
+    "score": 0.44,
+    "seen_at": "2026-12-05T20:41:27.972Z"
+  },
+  "sha256:d367262a51b17f3fb3828f5a89cd60cb92d091332774436558f9c2fe627b7879": {
+    "expert_id": "arxiv-agent-systems",
+    "item_id": "intel-d367262a51b1",
+    "score": 0.28,
+    "seen_at": "2026-12-05T20:41:27.994Z"
+  },
+  "sha256:e181e3738ac162d24a35902fb6abf2bda675451e4f1e58f4961c069e909e3438": {
+    "expert_id": "arxiv-agent-systems",
+    "item_id": "intel-e181e3738ac1",
+    "score": 0.46,
+    "seen_at": "2026-12-05T20:41:27.992Z"
+  },
+  "sha256:ea951aa504a65be6b223f33733131417459220e68a5c7553f333a001517c2780": {
+    "expert_id": "anthropic-engineering",
+    "item_id": "intel-ea951aa504a6",
+    "score": 0.55,
+    "seen_at": "2026-12-05T20:41:27.961Z"
+  },
+  "sha256:f2166b2e09f4cd534d23683f1180fc8ce0103c174da2c3be60c308059845d994": {
+    "expert_id": "google-deepmind-adk",
+    "item_id": "intel-f2166b2e09f4",
+    "score": 0.67,
+    "seen_at": "2026-12-05T20:41:27.970Z"
+  },
+  "sha256:f4705c524e5961e501032bd5f6fdbe0a41d5d5c47a5ea6a63f9eb0cf71e8d00d": {
+    "expert_id": "openai-engineering",
+    "item_id": "intel-f4705c524e59",
+    "score": 0.66,
+    "seen_at": "2026-12-05T20:41:27.977Z"
+  },
+  "sha256:f49b425b519033b64136045f0053ee0050dd126c87772e7f0039284e58903436": {
+    "expert_id": "google-deepmind-adk",
+    "item_id": "intel-f49b425b5190",
+    "score": 0.75,
+    "seen_at": "2026-12-05T20:41:27.972Z"
+  },
+  "sha256:f81a05603a1dc670865306786e6c4140478bbf386ba2098fed6c39d292c1f58c": {
+    "expert_id": "google-deepmind-adk",
+    "item_id": "intel-f81a05603a1d",
+    "score": 0.65,
+    "seen_at": "2026-12-05T20:41:27.971Z"
+  }
+}
