@@ -30,7 +30,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from lib import clock, events, paths, receipts, state, validate  # noqa: E402
+from lib import clock, events, paths, readme_sync, receipts, state, validate  # noqa: E402
 from lib.atomic import read_json  # noqa: E402
 
 LIB_DIR = Path(__file__).resolve().parent / "lib"
@@ -287,6 +287,24 @@ def cmd_lint_clock(args) -> dict:
             "problems": problems}
 
 
+# --- readme governance ------------------------------------------------------
+
+def cmd_readme(args) -> dict:
+    repo = _repo()
+    if not (repo / "README.md").is_file():
+        return {"check": "readme", "ok": True, "skipped": True,
+                "reason": "no README.md in ops root", "problems": []}
+    res = readme_sync.check_readme(repo)
+    return {
+        "check": "readme",
+        "ok": res["ok"],
+        "drifted_sections": res["drifted_sections"],
+        "missing_markers": res["missing_markers"],
+        "broken_links": res["broken_links"],
+        "problems": res["problems"],
+    }
+
+
 # --- driver ----------------------------------------------------------------
 
 CHECKS = {
@@ -296,6 +314,7 @@ CHECKS = {
     "agent-cards": cmd_agent_cards,
     "lint-imports": cmd_lint_imports,
     "lint-clock": cmd_lint_clock,
+    "readme": cmd_readme,
 }
 
 

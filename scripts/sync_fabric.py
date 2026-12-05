@@ -24,10 +24,12 @@ from pathlib import Path
 
 if __package__:
     from .killswitch_state import PAUSED, RUNNING, STOPPED, read_verdict
+    from .lib import readme_sync
     from .lib.clock import RealClock
     from .sensitive_paths import is_sensitive_path
 else:
     from killswitch_state import PAUSED, RUNNING, STOPPED, read_verdict
+    from lib import readme_sync
     from lib.clock import RealClock
     from sensitive_paths import is_sensitive_path
 
@@ -49,6 +51,9 @@ _PROTECTED_BRANCHES = {"main", "master", "develop", "production"}
 _TRANSIENT_PREFIXES = (
     ".gravitas/",
     ".agents/plugins/gravitas-antigravity/.gravitas/",
+    ".v2c/",
+    ".video_agent/",
+    "tmpwebapp-node-modulesprepare.log",
     "graphify-out/",
     "state/SYNC_STATUS.json",
     "state/sync_fabric.log",
@@ -56,9 +61,18 @@ _TRANSIENT_PREFIXES = (
     "state/sync_fabric.lock",
     "state/DAEMON_STATUS.json",
     "state/daemon.log",
+    "state/logs/",
     "state/events/",
     ".k3_doctor_probe",
 )
+_DERIVED_STATE_EXACT = frozenset(
+    {
+        "state/STATE.json",
+        "state/KILL",
+        "state/KILL.heartbeat.json",
+    }
+)
+_DERIVED_STATE_PREFIXES = ("state/events/",)
 _WATCH_EXCLUDE_DIRS = {
     ".git",
     "node_modules",
@@ -184,11 +198,21 @@ def is_transient_path(path: str) -> bool:
         normalized = normalized[2:]
     for prefix in _TRANSIENT_PREFIXES:
         if prefix.endswith("/"):
-            if normalized.startswith(prefix) or f"/{prefix}" in f"/{normalized}":
+            if normalized == prefix[:-1] or normalized.startswith(prefix) or f"/{prefix}" in f"/{normalized}":
                 return True
         elif normalized == prefix:
             return True
     return False
+
+
+def is_derived_state_path(path: str) -> bool:
+    """Return True strictly for derived/rebuildable state paths safe to auto-resolve."""
+    normalized = path.replace("\\", "/")
+    while normalized.startswith("./"):
+        normalized = normalized[2:]
+    if normalized in _DERIVED_STATE_EXACT:
+        return True
+    return any(normalized.startswith(prefix) for prefix in _DERIVED_STATE_PREFIXES)
 
 
 def run_cmd(
@@ -306,6 +330,47 @@ def run_two_key_gate(root: Path = PROJECT_ROOT) -> tuple[bool, str]:
     return False, " | ".join(tail)
 
 
+def compute_backoff_seconds(consecutive_failures: int, base_s: int = 15, max_s: int = 300) -> int:
+    """Deterministic exponential backoff for transient network/gate failures."""
+    if consecutive_failures <= 0:
+        return 0
+    return min(max_s, base_s * (2 ** (consecutive_failures - 1)))
+
+
+def _sync_readme_if_managed(root: Path, changed_paths: list[str]) -> dict:
+    """Auto-sync deterministic README blocks if README.md has managed markers,
+    and compute the Executive Change-Impact verdict for the current change set."""
+    impact = readme_sync.analyze_change_impact(changed_paths)
+    readme_file = Path(root) / "README.md"
+    result: dict = {
+        "managed": False,
+        "updated": False,
+        "changed_sections": [],
+        "verdict": impact["verdict"],
+        "executive_review_sections": impact["executive_review_sections"],
+        "auto_sync_sections": impact["auto_sync_sections"],
+        "strategic_pillars": impact["strategic_pillars"],
+        "needs_executive_action": impact["needs_executive_action"],
+    }
+    if not readme_file.is_file():
+        return result
+    try:
+        text = readme_file.read_text(encoding="utf-8")
+    except OSError:
+        return result
+    if "<!-- AUTO:BADGES:START -->" not in text:
+        return result
+
+    result["managed"] = True
+    upd = readme_sync.update_readme(root)
+    result["updated"] = bool(upd.get("updated"))
+    result["changed_sections"] = list(upd.get("changed_sections", []))
+    result["ok"] = bool(upd.get("ok"))
+    if upd.get("problems"):
+        result["problems"] = list(upd["problems"])
+    return result
+
+
 def run_post_pull_hooks(changed_files: list[str], root: Path = PROJECT_ROOT) -> list[str]:
     actions: list[str] = []
     needs_build = any(
@@ -319,7 +384,78 @@ def run_post_pull_hooks(changed_files: list[str], root: Path = PROJECT_ROOT) -> 
     if (Path(root) / "graphify-out" / "graph.json").exists() and shutil.which("graphify"):
         res = run_cmd(["graphify", "--update"], cwd=root, timeout=180, check=False)
         actions.append("graphify_update:ok" if res.returncode == 0 else f"graphify_update:fail({res.returncode})")
+    if (Path(root) / "README.md").is_file():
+        chk = readme_sync.check_readme(root)
+        if not chk.get("missing_markers"):
+            actions.append("readme_check:ok" if chk["ok"] else f"readme_check:drift({','.join(chk['drifted_sections'])})")
     return actions
+
+
+def _list_unmerged_paths(root: Path) -> list[str]:
+    res = git(["diff", "--name-only", "-z", "--diff-filter=U"], root=root, check=False)
+    if res.returncode != 0 or not res.stdout:
+        return []
+    return [p for p in res.stdout.split("\0") if p]
+
+
+def _resolve_derived_state_conflicts(paths: list[str], root: Path) -> list[str]:
+    """Accept HEAD (origin/main) for derived state paths and drop the conflicted stash."""
+    resolved: list[str] = []
+    for rel_path in paths:
+        if rev_parse_optional(f"HEAD:{rel_path}", root=root) is not None:
+            git(["checkout", "HEAD", "--", rel_path], root=root)
+        else:
+            git(["rm", "-f", "--", rel_path], root=root)
+        resolved.append(rel_path)
+    if rev_parse_optional("refs/stash", root=root):
+        git(["stash", "drop", "stash@{0}"], root=root, check=False)
+    return resolved
+
+
+def _rebuild_derived_state(root: Path) -> list[str]:
+    """Rebuild derived state files via killswitch reconcile and event compaction."""
+    actions: list[str] = []
+    ks_script = Path(root) / "scripts" / "killswitch.py"
+    if ks_script.exists():
+        res = run_cmd([sys.executable, str(ks_script), "reconcile"], cwd=root, timeout=60, check=False)
+        actions.append("killswitch_reconcile:ok" if res.returncode == 0 else f"killswitch_reconcile:fail({res.returncode})")
+    compact_script = Path(root) / "scripts" / "compact.py"
+    if compact_script.exists():
+        res = run_cmd([sys.executable, str(compact_script)], cwd=root, timeout=60, check=False)
+        actions.append("compact:ok" if res.returncode == 0 else f"compact:fail({res.returncode})")
+    return actions
+
+
+def _reconcile_identical_working_tree(root: Path) -> list[str]:
+    """Clean phantom dirty entries whose working tree content is identical to HEAD.
+
+    Preserves any genuinely distinct local edits.
+    """
+    git(["update-index", "-q", "--refresh"], root=root, check=False)
+    raw = git(["status", "--porcelain=v1", "-z", "--untracked-files=all"], root=root, check=False).stdout
+    if not raw:
+        return []
+    cleaned: list[str] = []
+    for status, rel_path in parse_porcelain_z(raw):
+        if "U" in status or status in ("AA", "DD"):
+            continue
+        head_blob = rev_parse_optional(f"HEAD:{rel_path}", root=root)
+        local_path = Path(root) / rel_path
+        if head_blob is None:
+            if not local_path.exists() and status != "??":
+                git(["reset", "-q", "HEAD", "--", rel_path], root=root, check=False)
+                cleaned.append(rel_path)
+            continue
+        if not local_path.is_file() or local_path.is_symlink():
+            continue
+        local_blob_res = git(["hash-object", "--", rel_path], root=root, check=False)
+        if local_blob_res.returncode == 0 and local_blob_res.stdout.strip() == head_blob:
+            git(["reset", "-q", "HEAD", "--", rel_path], root=root, check=False)
+            git(["checkout", "HEAD", "--", rel_path], root=root, check=False)
+            cleaned.append(rel_path)
+    if cleaned:
+        git(["update-index", "-q", "--refresh"], root=root, check=False)
+    return cleaned
 
 
 def inbound_sync(
@@ -378,7 +514,13 @@ def inbound_sync(
         raise SyncFabricError(f"sensitive files present in working tree: {', '.join(sensitive)}")
 
     before_sha = rev_parse_optional("HEAD", root=root) or ""
-    tracked_dirty = [entry for entry in syncable if entry[0] != "??"]
+    raw_status = git(["status", "--porcelain=v1", "-z", "--untracked-files=all"], root=root).stdout
+    all_entries = parse_porcelain_z(raw_status)
+    tracked_dirty = [
+        entry
+        for entry in all_entries
+        if entry[0] != "??" and (not is_transient_path(entry[1]) or is_derived_state_path(entry[1]))
+    ]
     stashed = False
     if tracked_dirty:
         stash_res = git(
@@ -390,9 +532,30 @@ def inbound_sync(
             raise SyncFabricError(f"failed to stash local edits before inbound pull: {stash_res.stderr.strip()}")
         stashed = "No local changes to save" not in stash_res.stdout
 
+    removed_identical_untracked: list[tuple[Path, bytes, str]] = []
+    for status, rel_path in syncable:
+        if status != "??":
+            continue
+        remote_blob = rev_parse_optional(f"{remote_ref}:{rel_path}", root=root)
+        if not remote_blob:
+            continue
+        local_path = Path(root) / rel_path
+        if not local_path.is_file() or local_path.is_symlink():
+            continue
+        local_blob_res = git(["hash-object", "--", rel_path], root=root, check=False)
+        if local_blob_res.returncode == 0 and local_blob_res.stdout.strip() == remote_blob:
+            removed_identical_untracked.append((local_path, local_path.read_bytes(), rel_path))
+            local_path.unlink()
+
+    def _restore_untracked() -> None:
+        for local_path, content, _ in removed_identical_untracked:
+            local_path.parent.mkdir(parents=True, exist_ok=True)
+            local_path.write_bytes(content)
+
     try:
         pull_res = git(["merge", "--ff-only", remote_ref], root=root, check=False)
         if pull_res.returncode != 0:
+            _restore_untracked()
             if stashed:
                 git(["stash", "pop"], root=root, check=False)
             return {
@@ -402,19 +565,40 @@ def inbound_sync(
                 "detail": pull_res.stderr.strip() or pull_res.stdout.strip(),
             }
     except Exception:
+        _restore_untracked()
         if stashed:
             git(["stash", "pop"], root=root, check=False)
         raise
 
+    resolved_derived_conflicts: list[str] = []
+    state_rebuild_actions: list[str] = []
     if stashed:
         pop_res = git(["stash", "pop"], root=root, check=False)
         if pop_res.returncode != 0:
-            return {
-                "action": "stash_conflict",
-                "conflict_detected": True,
-                "remote_sha": remote_sha,
-                "detail": pop_res.stderr.strip() or pop_res.stdout.strip(),
-            }
+            unmerged = _list_unmerged_paths(root)
+            if unmerged and all(is_derived_state_path(p) for p in unmerged):
+                resolved_derived_conflicts = _resolve_derived_state_conflicts(unmerged, root=root)
+                remaining_unmerged = _list_unmerged_paths(root)
+                if remaining_unmerged:
+                    return {
+                        "action": "stash_conflict",
+                        "conflict_detected": True,
+                        "remote_sha": remote_sha,
+                        "detail": f"Unmerged paths remain after derived resolution: {', '.join(remaining_unmerged)}",
+                    }
+                state_rebuild_actions = _rebuild_derived_state(root)
+            else:
+                return {
+                    "action": "stash_conflict",
+                    "conflict_detected": True,
+                    "remote_sha": remote_sha,
+                    "detail": pop_res.stderr.strip() or pop_res.stdout.strip(),
+                }
+
+    cleaned_identical = [rel for _, _, rel in removed_identical_untracked]
+    for rel in _reconcile_identical_working_tree(root):
+        if rel not in cleaned_identical:
+            cleaned_identical.append(rel)
 
     after_sha = rev_parse_optional("HEAD", root=root) or ""
     changed = []
@@ -423,7 +607,7 @@ def inbound_sync(
         changed = [line.strip() for line in diff_res.stdout.splitlines() if line.strip()]
     post_hooks = run_post_pull_hooks(changed, root=root)
 
-    return {
+    result: dict = {
         "action": "pulled",
         "before_sha": before_sha,
         "after_sha": after_sha,
@@ -431,6 +615,12 @@ def inbound_sync(
         "post_hooks": post_hooks,
         "conflict_detected": False,
     }
+    if resolved_derived_conflicts:
+        result["resolved_derived_conflicts"] = resolved_derived_conflicts
+        result["state_rebuild"] = state_rebuild_actions
+    if cleaned_identical:
+        result["cleaned_identical_files"] = cleaned_identical
+    return result
 
 
 def create_shadow_commit(
@@ -540,8 +730,10 @@ def outbound_sync(
     root: Path = PROJECT_ROOT,
     skip_verify: bool = False,
     dry_run: bool = False,
+    auto_sync_readme: bool = True,
 ) -> dict:
-    """Verify local changes and push a shadow commit to origin:autosync/<host>-<branch>."""
+    """Verify local changes, auto-sync managed README blocks, and push a shadow
+    commit to origin:autosync/<host>-<branch>."""
     validate_remote(remote)
     require_running(root, "before outbound scan")
 
@@ -550,6 +742,15 @@ def outbound_sync(
         raise SyncFabricError(f"refusing outbound sync; sensitive paths detected: {', '.join(sensitive)}")
     if not syncable:
         return {"action": "clean", "files": 0}
+
+    readme_report: dict | None = None
+    if auto_sync_readme and not dry_run:
+        readme_report = _sync_readme_if_managed(root, [p for _, p in syncable])
+        if readme_report.get("updated"):
+            # Re-classify so the freshly updated README.md is included in the shadow snapshot.
+            syncable, sensitive = classify_working_tree(root)
+            if sensitive:
+                raise SyncFabricError(f"refusing outbound sync; sensitive paths detected: {', '.join(sensitive)}")
 
     shadow_branch = build_shadow_branch(branch_prefix, base_branch)
     if dry_run:
@@ -578,12 +779,15 @@ def outbound_sync(
     tree_sha, commit_sha = create_shadow_commit(root, parent_sha, syncable, msg)
 
     if existing_remote_tree and existing_remote_tree == tree_sha:
-        return {
+        out = {
             "action": "unchanged_snapshot",
             "shadow_branch": shadow_branch,
             "tree_sha": tree_sha,
             "files": len(syncable),
         }
+        if readme_report is not None:
+            out["readme_governance"] = readme_report
+        return out
 
     require_running(root, "immediately before git push")
     git(
@@ -599,15 +803,27 @@ def outbound_sync(
         "tree_sha": tree_sha,
         "files": len(syncable),
     }
+    if readme_report is not None:
+        result["readme_governance"] = readme_report
 
     if mode == "pr":
         pr_title = f"chore(autosync): verified workspace sync ({shadow_branch})"
+        readme_lines = ""
+        if readme_report is not None:
+            synced = ", ".join(readme_report["changed_sections"]) or "none (already fresh)"
+            exec_secs = ", ".join(readme_report["executive_review_sections"]) or "none"
+            readme_lines = (
+                f"- README Auto-Synced Blocks: `{synced}`\n"
+                f"- Executive README Verdict: `{readme_report['verdict']}`\n"
+                f"- Executive Review Sections: `{exec_secs}`\n"
+            )
         pr_body = (
-            "Automated verified snapshot created by **Marzneshin Sync Fabric v2**.\n\n"
+            "Automated verified snapshot created by **Marzneshin Sync Fabric v3 (Zero-Touch Automation)**.\n\n"
             f"- Shadow branch: `{shadow_branch}`\n"
             f"- Base branch: `{base_branch}`\n"
             f"- Files included: `{len(syncable)}`\n"
             f"- Local Two-Key Gate: `{'SKIPPED' if skip_verify else 'APPROVED'}`\n"
+            f"{readme_lines}"
         )
         result["pr"] = ensure_auto_merge_pr(shadow_branch, base_branch, pr_title, pr_body, root=root)
 
@@ -680,28 +896,32 @@ def workspace_fingerprint(root: Path = PROJECT_ROOT) -> dict[str, float]:
 
 def watch_loop(args: argparse.Namespace) -> int:
     log("=" * 60)
-    log("  MARZNESHIN SYNC FABRIC v2 — BIDIRECTIONAL DAEMON STARTED")
+    log("  MARZNESHIN SYNC FABRIC v3 — ZERO-TOUCH BIDIRECTIONAL DAEMON")
     log("=" * 60)
     log(f"Remote={args.remote} Base={args.base} Mode={args.mode} Interval={args.interval}s Debounce={args.debounce}s")
 
     last_snap = workspace_fingerprint(PROJECT_ROOT)
-    pending_since: float | None = None
+    pending_since: float | None = _CLOCK.now().timestamp() if last_snap else None
+    if pending_since is not None:
+        log(f"Initial dirty workspace detected ({len(last_snap)} file(s)) — scheduling startup outbound sweep...")
     last_inbound = 0.0
+    consecutive_failures = 0
+    backoff_until = 0.0
 
     try:
         while True:
             verdict = get_killswitch_verdict(PROJECT_ROOT)
             if verdict == STOPPED:
                 log("Kill switch STOPPED — exiting Sync Fabric cleanly.")
-                write_status({"daemon": "stopped_by_killswitch", "timestamp": utc_now()})
+                write_status({"version": "3.0", "daemon": "stopped_by_killswitch", "timestamp": utc_now()})
                 return 0
             if verdict == PAUSED:
-                write_status({"daemon": "paused_by_killswitch", "timestamp": utc_now()})
+                write_status({"version": "3.0", "daemon": "paused_by_killswitch", "timestamp": utc_now()})
                 _CLOCK.sleep(args.poll_interval)
                 continue
 
             now = _CLOCK.now().timestamp()
-            if not args.no_pull and (now - last_inbound >= args.interval):
+            if not args.no_pull and (now - last_inbound >= args.interval) and now >= backoff_until:
                 last_inbound = now
                 res = run_cycle(
                     remote=args.remote,
@@ -712,15 +932,31 @@ def watch_loop(args: argparse.Namespace) -> int:
                     enable_push=False,
                     dry_run=args.dry_run,
                 )
-                log(f"Inbound check: {json.dumps(res.get('inbound'))}")
+                if res.get("ok"):
+                    consecutive_failures = 0
+                    backoff_until = 0.0
+                else:
+                    consecutive_failures += 1
+                    wait_s = compute_backoff_seconds(consecutive_failures)
+                    backoff_until = now + wait_s
+                    log(f"Inbound failure #{consecutive_failures}; backing off {wait_s}s")
+                log(f"Inbound check: {json.dumps(res.get('inbound') or res.get('error'))}")
 
             current_snap = workspace_fingerprint(PROJECT_ROOT)
             if current_snap != last_snap:
                 last_snap = current_snap
                 pending_since = now
+                # New local edit resets failure backoff so user fixes ship promptly.
+                consecutive_failures = 0
+                backoff_until = 0.0
                 log("Workspace change detected — waiting for debounce window...")
 
-            if not args.no_push and pending_since and (now - pending_since >= args.debounce):
+            if (
+                not args.no_push
+                and pending_since
+                and (now - pending_since >= args.debounce)
+                and now >= backoff_until
+            ):
                 pending_since = None
                 res = run_cycle(
                     remote=args.remote,
@@ -732,13 +968,72 @@ def watch_loop(args: argparse.Namespace) -> int:
                     skip_verify=args.skip_verify,
                     dry_run=args.dry_run,
                 )
+                if res.get("ok"):
+                    consecutive_failures = 0
+                    backoff_until = 0.0
+                else:
+                    consecutive_failures += 1
+                    wait_s = compute_backoff_seconds(consecutive_failures)
+                    backoff_until = now + wait_s
+                    log(f"Outbound failure #{consecutive_failures}; backing off {wait_s}s")
                 log(f"Outbound sync: {json.dumps(res.get('outbound') or res.get('error'))}")
 
             _CLOCK.sleep(args.poll_interval)
     except KeyboardInterrupt:
         log("Sync Fabric received SIGINT — shutting down cleanly.")
-        write_status({"daemon": "stopped", "timestamp": utc_now()})
+        write_status({"version": "3.0", "daemon": "stopped", "timestamp": utc_now()})
         return 0
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    """Comprehensive zero-touch automation readiness & health diagnostic."""
+    syncable, sensitive = classify_working_tree(PROJECT_ROOT)
+    branch = current_branch(PROJECT_ROOT)
+    remote_ref = f"{args.remote}/{args.base}"
+    ahead, behind = ahead_behind("HEAD", remote_ref, root=PROJECT_ROOT)
+    ks = get_killswitch_verdict(PROJECT_ROOT)
+    readme_chk = readme_sync.check_readme(PROJECT_ROOT)
+    gh_ok = bool(shutil.which("gh"))
+    gh_auth = False
+    gh_detail = ""
+    if gh_ok:
+        try:
+            auth = run_cmd(["gh", "auth", "status"], cwd=PROJECT_ROOT, timeout=20, check=False)
+            gh_auth = auth.returncode == 0
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            gh_detail = str(exc)
+
+    checks = {
+        "killswitch_running": ks == RUNNING,
+        "no_sensitive_files": len(sensitive) == 0,
+        "on_base_branch": branch == args.base,
+        "readme_fresh": bool(readme_chk.get("ok")),
+        "gh_authenticated": gh_auth,
+    }
+    actions: list[str] = []
+    if ks != RUNNING:
+        actions.append("Kill switch is not 'running' (fail-closed I12); refresh heartbeat / release killswitch before enabling daemon.")
+    if sensitive:
+        actions.append(f"Remove or gitignore sensitive paths: {', '.join(sensitive)}")
+    if not readme_chk.get("ok"):
+        actions.append("Run `python3 scripts/readme_sync.py --update` to clear README drift.")
+    if not gh_auth:
+        actions.append("Authenticate GitHub CLI (`gh auth login`) for automated PR creation and auto-merge.")
+
+    report = {
+        "ok": all(checks.values()),
+        "version": "3.0",
+        "branch": branch,
+        "remote_ref": remote_ref,
+        "ahead": ahead,
+        "behind": behind,
+        "dirty_syncable_files": len(syncable),
+        "killswitch": ks,
+        "checks": checks,
+        "recommended_actions": actions,
+    }
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 0 if report["ok"] else 1
 
 
 def cmd_bootstrap(args: argparse.Namespace) -> int:
@@ -820,6 +1115,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_status = sub.add_parser("status", help="Show live bidirectional sync status")
     add_common(p_status)
 
+    p_doctor = sub.add_parser("doctor", help="Run full zero-touch automation readiness diagnostics")
+    add_common(p_doctor)
+
     sub.add_parser("bootstrap", help="Verify gh auth and enable GitHub repo auto-merge settings")
 
     p_once = sub.add_parser("once", help="Run a single bidirectional sync cycle")
@@ -848,6 +1146,8 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "status":
         return cmd_status(args)
+    if args.command == "doctor":
+        return cmd_doctor(args)
     if args.command == "bootstrap":
         return cmd_bootstrap(args)
     if args.command == "once":

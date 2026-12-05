@@ -1,0 +1,31 @@
+# Enforce LF line endings across Windows and WSL to prevent CRLF/LF churn
+* text=auto eol=lf
+
+# Windows-native scripts
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.vbs text eol=crlf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.tar binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.sqlite binary
+*.sqlite3 binary
+*.db binary
+*.pyc binary
+*.exe binary
+*.dll binary
+*.so binary
+*.dylib binary

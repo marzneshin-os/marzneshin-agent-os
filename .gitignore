@@ -56,3 +56,8 @@ session_*.conti*
 
 # Raw SHA-256 / hex cache blobs (64-char hex filenames at repo root)
 /[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*
+
+# Local build/temp artifacts & agent caches
+tmpwebapp-node-modulesprepare.log
+.v2c/
+.video_agent/

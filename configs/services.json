@@ -208,5 +208,14 @@
             "type": "process",
             "critical": false
         }
+    },
+    "sync_fabric": {
+        "command": "python3 scripts/sync_fabric.py watch --remote origin --base main --mode pr --interval 45 --debounce 8",
+        "process_match": "sync_fabric.py watch",
+        "description": "Marzneshin Sync Fabric v3 — Zero-Touch Bidirectional Git & README Auto-Sync Daemon",
+        "health": {
+            "type": "process",
+            "critical": false
+        }
     }
 }

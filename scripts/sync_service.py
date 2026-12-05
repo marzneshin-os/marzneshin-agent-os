@@ -10,6 +10,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -80,6 +82,144 @@ def read_pid(pid_file: Path = PID_FILE) -> int | None:
         return None
 
 
+def _is_windows() -> bool:
+    return os.name == "nt"
+
+
+def _windows_path_to_wsl(project_root: Path) -> str | None:
+    """Convert a Windows path (e.g. C:\\repo) to its WSL mount path (/mnt/c/repo)."""
+    raw = str(project_root)
+    match = re.match(r"^([A-Za-z]):[\\/](.*)$", raw)
+    if match:
+        drive = match.group(1).lower()
+        rest = match.group(2).replace("\\", "/").rstrip("/")
+        return f"/mnt/{drive}/{rest}" if rest else f"/mnt/{drive}"
+    if raw.startswith("/"):
+        return raw.rstrip("/") or "/"
+    return None
+
+
+def _parse_wsl_unit_probe(stdout: str, wsl_repo_path: str | None) -> dict:
+    """Parse output of the WSL systemd probe for marzneshin-sync.service."""
+    unit_part, sep_active, rest = stdout.partition("__WSL_ACTIVE__")
+    active_part, _, enabled_part = rest.partition("__WSL_ENABLED__") if sep_active else ("", "", "")
+
+    unit_text = unit_part.strip()
+    active_state = active_part.strip().splitlines()[0].strip() if active_part.strip() else ""
+    enabled_state = enabled_part.strip().splitlines()[0].strip() if enabled_part.strip() else ""
+
+    configured = bool(unit_text)
+    active = active_state == "active"
+    enabled = enabled_state == "enabled"
+
+    working_dir = None
+    exec_start = None
+    for line in unit_text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("WorkingDirectory="):
+            working_dir = stripped.split("=", 1)[1].strip().strip('"')
+        elif stripped.startswith("ExecStart="):
+            exec_start = stripped.split("=", 1)[1].strip()
+
+    same_repo = False
+    if configured and wsl_repo_path:
+        norm_target = wsl_repo_path.rstrip("/").lower()
+        if working_dir and working_dir.rstrip("/").lower() == norm_target:
+            same_repo = True
+        elif exec_start and norm_target in exec_start.replace("\\", "/").lower():
+            same_repo = True
+
+    conflict = bool(same_repo and (active or enabled or configured))
+    return {
+        "available": True,
+        "configured": configured,
+        "active": active,
+        "enabled": enabled,
+        "same_repo": same_repo,
+        "conflict": conflict,
+        "wsl_repo_path": wsl_repo_path,
+        "working_directory": working_dir,
+        "unit_name": SYSTEMD_UNIT_NAME,
+        "state": active_state or ("configured" if configured else "not_found"),
+    }
+
+
+def detect_wsl_systemd_service(project_root: Path = PROJECT_ROOT) -> dict:
+    """Detect whether WSL systemd already manages marzneshin-sync.service for this repo."""
+    wsl_repo_path = _windows_path_to_wsl(project_root)
+    if not _is_windows():
+        return {
+            "available": False,
+            "configured": False,
+            "active": False,
+            "enabled": False,
+            "same_repo": False,
+            "conflict": False,
+            "wsl_repo_path": wsl_repo_path,
+            "unit_name": SYSTEMD_UNIT_NAME,
+            "state": "non_windows_host",
+        }
+    wsl_exe = shutil.which("wsl.exe") or shutil.which("wsl")
+    if not wsl_exe:
+        return {
+            "available": False,
+            "configured": False,
+            "active": False,
+            "enabled": False,
+            "same_repo": False,
+            "conflict": False,
+            "wsl_repo_path": wsl_repo_path,
+            "unit_name": SYSTEMD_UNIT_NAME,
+            "state": "wsl_not_installed",
+        }
+    probe_cmd = (
+        f"systemctl --user cat {SYSTEMD_UNIT_NAME} 2>/dev/null || "
+        f"systemctl cat {SYSTEMD_UNIT_NAME} 2>/dev/null || true; "
+        "echo '__WSL_ACTIVE__'; "
+        f"systemctl --user is-active {SYSTEMD_UNIT_NAME} 2>/dev/null || "
+        f"systemctl is-active {SYSTEMD_UNIT_NAME} 2>/dev/null || true; "
+        "echo '__WSL_ENABLED__'; "
+        f"systemctl --user is-enabled {SYSTEMD_UNIT_NAME} 2>/dev/null || "
+        f"systemctl is-enabled {SYSTEMD_UNIT_NAME} 2>/dev/null || true"
+    )
+    try:
+        res = subprocess.run(
+            [wsl_exe, "bash", "-c", probe_cmd],
+            capture_output=True,
+            text=True,
+            shell=False,
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return {
+            "available": False,
+            "configured": False,
+            "active": False,
+            "enabled": False,
+            "same_repo": False,
+            "conflict": False,
+            "wsl_repo_path": wsl_repo_path,
+            "unit_name": SYSTEMD_UNIT_NAME,
+            "state": f"probe_error:{exc.__class__.__name__}",
+        }
+    return _parse_wsl_unit_probe(res.stdout, wsl_repo_path)
+
+
+def _wsl_conflict_response(wsl_info: dict) -> dict:
+    return {
+        "platform": "windows",
+        "action": "blocked_by_wsl_systemd",
+        "blocked": True,
+        "reason": (
+            f"WSL systemd unit '{SYSTEMD_UNIT_NAME}' is already configured for "
+            f"{wsl_info.get('wsl_repo_path')} (state={wsl_info.get('state')}). "
+            "Running a Windows sync_fabric daemon concurrently causes lock contention "
+            "and Windows/WSL CRLF/LF churn. Use WSL systemd as the single daemon."
+        ),
+        "wsl_service": wsl_info,
+    }
+
+
 def start_background_daemon(
     remote: str = "origin",
     base: str = "main",
@@ -87,7 +227,13 @@ def start_background_daemon(
     interval: int = 45,
     debounce: int = 8,
     pid_file: Path = PID_FILE,
+    force: bool = False,
 ) -> dict:
+    if _is_windows() and not force:
+        wsl_info = detect_wsl_systemd_service(PROJECT_ROOT)
+        if wsl_info.get("conflict"):
+            return _wsl_conflict_response(wsl_info)
+
     existing = read_pid(pid_file)
     if existing and _is_pid_running(existing):
         return {"action": "already_running", "pid": existing}
@@ -201,6 +347,7 @@ def install_service(
     debounce: int = 8,
     dry_run: bool = False,
     windows: bool | None = None,
+    force: bool = False,
 ) -> dict:
     is_win = (os.name == "nt") if windows is None else windows
     python_exe = sys.executable
@@ -210,17 +357,23 @@ def install_service(
             python_exe, PROJECT_ROOT, remote=remote, base=base, mode=mode, interval=interval, debounce=debounce
         )
         vbs_path = windows_startup_vbs_path()
+        wsl_info = detect_wsl_systemd_service(PROJECT_ROOT) if _is_windows() else None
         if dry_run:
-            return {
+            result = {
                 "platform": "windows",
                 "action": "dry_run_install",
                 "command": cmd,
                 "fallback_startup_vbs": str(vbs_path),
             }
+            if wsl_info is not None:
+                result["wsl_service"] = wsl_info
+            return result
+        if wsl_info and wsl_info.get("conflict") and not force:
+            return _wsl_conflict_response(wsl_info)
         res = subprocess.run(cmd, capture_output=True, text=True, shell=False, timeout=30)
         if res.returncode == 0:
             daemon_res = start_background_daemon(
-                remote=remote, base=base, mode=mode, interval=interval, debounce=debounce
+                remote=remote, base=base, mode=mode, interval=interval, debounce=debounce, force=force
             )
             return {
                 "platform": "windows",
@@ -235,7 +388,7 @@ def install_service(
         )
         vbs_path.write_text(vbs_content, encoding="utf-8")
         daemon_res = start_background_daemon(
-            remote=remote, base=base, mode=mode, interval=interval, debounce=debounce
+            remote=remote, base=base, mode=mode, interval=interval, debounce=debounce, force=force
         )
         return {
             "platform": "windows",
@@ -325,7 +478,7 @@ def service_status(windows: bool | None = None) -> dict:
         vbs_path = windows_startup_vbs_path()
         pid = read_pid()
         running = bool(pid and _is_pid_running(pid))
-        return {
+        res_dict = {
             "platform": "windows",
             "installed": res.returncode == 0 or vbs_path.exists(),
             "schtasks_registered": res.returncode == 0,
@@ -334,6 +487,9 @@ def service_status(windows: bool | None = None) -> dict:
             "daemon_running": running,
             "daemon_pid": pid if running else None,
         }
+        if _is_windows():
+            res_dict["wsl_service"] = detect_wsl_systemd_service(PROJECT_ROOT)
+        return res_dict
     unit_path = Path.home() / ".config" / "systemd" / "user" / SYSTEMD_UNIT_NAME
     res = subprocess.run(
         ["systemctl", "--user", "is-active", SYSTEMD_UNIT_NAME],
@@ -362,12 +518,14 @@ def main(argv: list[str] | None = None) -> int:
     p_inst.add_argument("--interval", type=int, default=45)
     p_inst.add_argument("--debounce", type=int, default=8)
     p_inst.add_argument("--dry-run", action="store_true")
+    p_inst.add_argument("--force", action="store_true", help="Override WSL single-daemon guard on Windows")
 
     p_uninst = sub.add_parser("uninstall", help="Remove OS background sync service")
     p_uninst.add_argument("--dry-run", action="store_true")
 
     sub.add_parser("status", help="Show OS background service status")
-    sub.add_parser("start", help="Start detached background sync daemon")
+    p_start = sub.add_parser("start", help="Start detached background sync daemon")
+    p_start.add_argument("--force", action="store_true", help="Override WSL single-daemon guard on Windows")
     sub.add_parser("stop", help="Stop detached background sync daemon")
 
     args = parser.parse_args(argv)
@@ -379,18 +537,19 @@ def main(argv: list[str] | None = None) -> int:
             interval=args.interval,
             debounce=args.debounce,
             dry_run=args.dry_run,
+            force=args.force,
         )
     elif args.command == "uninstall":
         res = uninstall_service(dry_run=args.dry_run)
     elif args.command == "start":
-        res = start_background_daemon()
+        res = start_background_daemon(force=args.force)
     elif args.command == "stop":
         res = stop_background_daemon()
     else:
         res = service_status()
 
     print(json.dumps(res, indent=2))
-    return 0
+    return 1 if res.get("blocked") else 0
 
 
 if __name__ == "__main__":
