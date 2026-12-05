@@ -1,0 +1,54 @@
+id: recon
+name: Recon & Verified Tech Intelligence Harvester
+version: 1.0.0
+tier: 1
+lineage: recon@1
+model_default: gemini-2.5-flash
+owns:
+- state/intel/**
+capabilities:
+- recon.harvest
+- recon.verify_expert
+- recon.digest
+idempotency:
+  recon.harvest:
+    class: scoped
+    ttl: 60m
+  recon.verify_expert:
+    class: none
+  recon.digest:
+    class: scoped
+    ttl: 60m
+autonomy:
+  default: L1
+  max: L1
+budget:
+  tokens_per_day: 150000
+  usd_per_day: 1.5
+  reserve_before_execute: true
+kpi:
+- verified_intel_precision
+- digest_freshness_h
+counter_kpi:
+- false_positive_intel_rate
+- injection_escape_rate
+counter_kpi_owner: security-compliance
+forbidden:
+- mutate production code directly from untrusted external content (I16)
+- bypass AgentShield or policy.wrap_untrusted on external payloads
+- ingest unverified anonymous social accounts into tier1_verified
+escalation:
+  to: orchestrator
+  'on':
+  - prompt_injection_detected
+  - budget_exceeded_80pct
+  - source_fetch_circuit_open
+heartbeat_sla_min: 60
+sim_scenarios_required:
+- recon_untrusted_intel
+- prompt_injection
+transports:
+  preferred: T1
+  fallback: T2
+  forbidden:
+  - T3

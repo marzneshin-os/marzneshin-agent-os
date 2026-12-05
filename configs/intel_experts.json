@@ -1,0 +1,192 @@
+{
+  "schema_version": "1.0.0",
+  "updated_at": "2026-12-05T00:00:00Z",
+  "domains_priority": [
+    "agent-harness",
+    "self-healing",
+    "context-engineering",
+    "kv-cache",
+    "mcp-protocol",
+    "google-adk",
+    "llm-security",
+    "prompt-injection-defense",
+    "sre-reliability",
+    "python-stdlib",
+    "multi-agent-orchestration"
+  ],
+  "experts": [
+    {
+      "id": "anthropic-engineering",
+      "name": "Anthropic Engineering",
+      "kind": "research_lab",
+      "organization": "Anthropic",
+      "role": "Frontier AI & Agent Harness Engineering",
+      "trust_tier": "tier1_verified",
+      "years_active": 5,
+      "domains": ["agent-harness", "context-engineering", "kv-cache", "mcp-protocol", "llm-security"],
+      "verifiable_links": {
+        "github": "https://github.com/anthropics",
+        "x_handle": "@AnthropicAI",
+        "blog_url": "https://www.anthropic.com/engineering"
+      },
+      "sources": {
+        "github_repos": ["anthropics/claude-code", "anthropics/anthropic-sdk-python", "modelcontextprotocol/specification"],
+        "rss_feeds": ["https://www.anthropic.com/engineering/rss.xml"],
+        "grounded_queries": ["site:anthropic.com/engineering agent harness OR context engineering OR prompt caching"]
+      }
+    },
+    {
+      "id": "google-deepmind-adk",
+      "name": "Google DeepMind & ADK Engineering",
+      "kind": "research_lab",
+      "organization": "Google DeepMind / Google Cloud",
+      "role": "Gemini Frontier Models, ADK & Vertex AI Agent Engine",
+      "trust_tier": "tier1_verified",
+      "years_active": 10,
+      "domains": ["google-adk", "multi-agent-orchestration", "agent-harness", "self-healing"],
+      "verifiable_links": {
+        "github": "https://github.com/google",
+        "x_handle": "@GoogleDeepMind",
+        "blog_url": "https://developers.googleblog.com"
+      },
+      "sources": {
+        "github_repos": ["google/adk-python", "googleapis/python-genai"],
+        "rss_feeds": ["https://developers.googleblog.com/feeds/posts/default"],
+        "grounded_queries": ["Google ADK Vertex AI Agent Engine OR Antigravity automations best practices"]
+      }
+    },
+    {
+      "id": "openai-engineering",
+      "name": "OpenAI Engineering & Agents",
+      "kind": "research_lab",
+      "organization": "OpenAI",
+      "role": "Autonomous Persistent Agents (Dots), Codex & Evals",
+      "trust_tier": "tier1_verified",
+      "years_active": 10,
+      "domains": ["agent-harness", "self-healing", "llm-security", "multi-agent-orchestration"],
+      "verifiable_links": {
+        "github": "https://github.com/openai",
+        "x_handle": "@OpenAIDevs",
+        "blog_url": "https://openai.com/news/engineering/"
+      },
+      "sources": {
+        "github_repos": ["openai/openai-agents-python", "openai/codex"],
+        "grounded_queries": ["OpenAI Dots OR Codex auto-review sandbox guardrails engineering"]
+      }
+    },
+    {
+      "id": "mitchell-hashimoto",
+      "name": "Mitchell Hashimoto",
+      "kind": "individual",
+      "organization": "HashiCorp (Co-Founder) / Ghostty",
+      "role": "Systems Architect — Scar-Driven Harness Engineering",
+      "trust_tier": "tier1_verified",
+      "years_active": 15,
+      "domains": ["agent-harness", "self-healing", "sre-reliability"],
+      "verifiable_links": {
+        "github": "https://github.com/mitchellh",
+        "x_handle": "@mitchellh",
+        "blog_url": "https://mitchellh.com/writing"
+      },
+      "sources": {
+        "rss_feeds": ["https://mitchellh.com/feed.xml"],
+        "grounded_queries": ["mitchellh AI agent harness engineering OR scar driven testing"]
+      }
+    },
+    {
+      "id": "simon-willison",
+      "name": "Simon Willison",
+      "kind": "individual",
+      "organization": "Datasette / Django Co-Creator",
+      "role": "LLM Tooling, Prompt Injection Security & Python Engineering",
+      "trust_tier": "tier1_verified",
+      "years_active": 20,
+      "domains": ["llm-security", "prompt-injection-defense", "agent-harness", "python-stdlib"],
+      "verifiable_links": {
+        "github": "https://github.com/simonw",
+        "x_handle": "@simonw",
+        "blog_url": "https://simonwillison.net"
+      },
+      "sources": {
+        "github_repos": ["simonw/llm"],
+        "rss_feeds": ["https://simonwillison.net/atom/everything/"],
+        "grounded_queries": ["site:simonwillison.net prompt injection OR agent sandbox OR lethal trifecta"]
+      }
+    },
+    {
+      "id": "andrej-karpathy",
+      "name": "Andrej Karpathy",
+      "kind": "individual",
+      "organization": "Eureka Labs (ex-OpenAI / Tesla AI)",
+      "role": "LLM Systems & Autonomous Research Loops",
+      "trust_tier": "tier1_verified",
+      "years_active": 12,
+      "domains": ["agent-harness", "context-engineering", "self-healing"],
+      "verifiable_links": {
+        "github": "https://github.com/karpathy",
+        "x_handle": "@karpathy",
+        "blog_url": "https://karpathy.github.io"
+      },
+      "sources": {
+        "grounded_queries": ["karpathy LLM coding agents OR context engineering OR autoresearch"]
+      }
+    },
+    {
+      "id": "pydantic-engineering",
+      "name": "Pydantic / Samuel Colvin",
+      "kind": "organization",
+      "organization": "Pydantic",
+      "role": "Typed AI Validation & Structured Output Frameworks",
+      "trust_tier": "tier1_verified",
+      "years_active": 10,
+      "domains": ["agent-harness", "python-stdlib", "mcp-protocol"],
+      "verifiable_links": {
+        "github": "https://github.com/pydantic",
+        "x_handle": "@pydantic",
+        "blog_url": "https://pydantic.dev/articles"
+      },
+      "sources": {
+        "github_repos": ["pydantic/pydantic-ai"],
+        "rss_feeds": ["https://pydantic.dev/rss.xml"]
+      }
+    },
+    {
+      "id": "cloudflare-engineering",
+      "name": "Cloudflare Engineering",
+      "kind": "organization",
+      "organization": "Cloudflare",
+      "role": "Global Edge Network, Sandboxed Agents & Reliability",
+      "trust_tier": "tier1_verified",
+      "years_active": 15,
+      "domains": ["sre-reliability", "self-healing", "mcp-protocol", "llm-security"],
+      "verifiable_links": {
+        "github": "https://github.com/cloudflare",
+        "x_handle": "@CloudflareDev",
+        "blog_url": "https://blog.cloudflare.com"
+      },
+      "sources": {
+        "github_repos": ["cloudflare/agents"],
+        "rss_feeds": ["https://blog.cloudflare.com/rss/"]
+      }
+    },
+    {
+      "id": "arxiv-agent-systems",
+      "name": "arXiv CS.AI / CS.SE Autonomous Agents",
+      "kind": "research_lab",
+      "organization": "Cornell arXiv",
+      "role": "Peer-Traceable Papers on Self-Healing Agents & Security",
+      "trust_tier": "tier1_verified",
+      "years_active": 30,
+      "domains": ["self-healing", "prompt-injection-defense", "multi-agent-orchestration", "kv-cache"],
+      "verifiable_links": {
+        "blog_url": "https://arxiv.org/list/cs.AI/recent"
+      },
+      "sources": {
+        "arxiv_queries": [
+          "cat:cs.SE AND (self-healing OR autonomous coding agent)",
+          "cat:cs.CR AND (prompt injection OR agent sandbox)"
+        ]
+      }
+    }
+  ]
+}

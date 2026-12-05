@@ -58,6 +58,9 @@ ACTOR_REGISTRY = {
     "owner": lambda session: sim_actors.OwnerActor(session=session),
     "deadman": lambda session: sim_actors.DeadManSwitchActor(session=session),
     "l1-worker": lambda session: sim_actors.L1WorkerActor(session=session),
+    # ADR-035 self-healing & verified recon loop
+    "self-healer": lambda session: sim_actors.SelfHealerActor(session=session),
+    "recon-intel": lambda session: sim_actors.ReconIntelActor(session=session),
 }
 
 

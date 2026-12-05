@@ -1,0 +1,43 @@
+# sim-nightly — nightly multi-seed simulation + 5-path kill switch drill (BUILD-SPEC §8, ADR-035)
+name: sim-nightly
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: "Comma-separated deterministic seeds"
+        required: false
+        default: "11,27,43,71,97"
+
+permissions:
+  contents: read
+
+jobs:
+  sim-and-drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install verifier & runner dependencies
+        run: python3 -m pip install --quiet jsonschema pyyaml
+
+      - name: Verify 5-path kill switch drill (K1-K5)
+        run: python3 scripts/killswitch.py verify
+
+      - name: Run full verify gate
+        run: python3 scripts/verify.py --all
+
+      - name: Run multi-seed chaos simulation suite
+        run: |
+          SEEDS="${{ github.event.inputs.seeds || '11,27,43,71,97' }}"
+          python3 scripts/sim.py run --all --seeds "$SEEDS"
+
+      - name: Run regression-floor health check (skip duplicate sim)
+        run: python3 scripts/health.py --skip-sim

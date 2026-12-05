@@ -89,6 +89,10 @@ EVENT_TYPES = frozenset({
     # experiment loop events (VS-9, §13.4)
     "experiment.created", "experiment.readout", "experiment.shipped",
     "experiment.killed", "experiment.stopped", "experiment.negative_result",
+    # autonomous self-healing, recon & evolution loop (ADR-035)
+    "healer.observed", "healer.scar.generated",
+    "recon.harvested", "recon.tainted_blocked",
+    "evolution.proposed", "evolution.gated",
 })
 
 ACTOR_KINDS = frozenset({"agent", "human", "system", "workflow", "sim"})

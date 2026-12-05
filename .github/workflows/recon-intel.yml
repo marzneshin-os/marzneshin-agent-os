@@ -1,0 +1,50 @@
+# recon-intel — 24/7 Verified Expert Intelligence Harvester (ADR-035 Phase 2)
+# Runs every 6 hours on GitHub Actions (I1 SSoT) even when local host is offline.
+# All external data is quarantined as Trust.UNTRUSTED (I16) and never mutates
+# production code directly.
+name: recon-intel
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      channels:
+        description: "Comma-separated channels (github,rss,arxiv,gemini_grounding)"
+        required: false
+        default: "github,rss,arxiv,gemini_grounding"
+
+permissions:
+  contents: write
+
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Verified Expert Recon Harvest (I16 Quarantined)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          CHANNELS="${{ github.event.inputs.channels || 'github,rss,arxiv,gemini_grounding' }}"
+          python3 scripts/recon_cli.py harvest --channels "$CHANNELS"
+
+      - name: Evaluate high-value candidates into L1 Evolution Proposals & send OOB alert
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MARZ_OOB_WEBHOOK_URL: ${{ secrets.MARZ_OOB_WEBHOOK_URL }}
+        run: python3 scripts/evolution_cli.py plan-from-digest --notify --json || true
+
+      - name: Commit daily verified intel digest
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore(recon): update verified tech-intel digest (I16)"
+          file_pattern: "state/intel/"

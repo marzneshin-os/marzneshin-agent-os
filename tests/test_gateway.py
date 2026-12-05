@@ -16,25 +16,59 @@ Tests every endpoint specified in BUILD-SPEC §5.3:
 
 import hashlib
 import json
+import os
+import shutil
+import tempfile
 import unittest
+from pathlib import Path
 from fastapi.testclient import TestClient
 
 from gateway.app import create_app
 from gateway.store.task_store import get_task_store
-from scripts.lib import killswitch, a2a, clock
+from scripts.lib import killswitch, a2a, clock, validate
+
+REPO = Path(__file__).resolve().parent.parent
 
 
 class TestGateway(unittest.TestCase):
 
     def setUp(self) -> None:
+        # T-0032: Isolate MARZNESHIN_OPS_ROOT so gateway tests never mutate
+        # live state/KILL or state/KILL.heartbeat.json in the working tree.
+        self.tmp = Path(tempfile.mkdtemp(prefix="marz-gateway-"))
+        (self.tmp / "state").mkdir(parents=True, exist_ok=True)
+        (self.tmp / "BUILD-SPEC.md").write_text("test\n", encoding="utf-8")
+        shutil.copytree(REPO / "analytics" / "schemas", self.tmp / "analytics" / "schemas")
+        (self.tmp / "agents").mkdir(exist_ok=True)
+        if (REPO / "agents" / "registry.json").exists():
+            shutil.copy(REPO / "agents" / "registry.json", self.tmp / "agents" / "registry.json")
+
+        self._saved_env = dict(os.environ)
+        os.environ["MARZNESHIN_OPS_ROOT"] = str(self.tmp)
+        os.environ["MARZ_WORLD"] = "sim"
+        os.environ.pop("KILL_SWITCH", None)
+
+        validate.clear_cache()
+        a2a.clear_registry_cache()
+        self._vclock = clock.VirtualClock(seed=19)
+        clock.set_clock(self._vclock)
+
         self.app = create_app()
         self.client = TestClient(self.app)
         # Clear or reset task store
         store = get_task_store()
         store._tasks.clear()
         store._idempotency.clear()
-        # Touch heartbeat so killswitch is fresh and clear
+        # Touch heartbeat inside isolated tmpdir so killswitch is fresh and clear
         killswitch.touch_heartbeat(verified_by="test-gateway", sources=["test"])
+
+    def tearDown(self) -> None:
+        clock.set_clock(None)
+        os.environ.clear()
+        os.environ.update(self._saved_env)
+        validate.clear_cache()
+        a2a.clear_registry_cache()
+        shutil.rmtree(self.tmp, ignore_errors=True)
 
     def test_well_known_agent_card(self) -> None:
         """GET /.well-known/agent-card.json returns host agent card."""

@@ -4,57 +4,56 @@
 > وضعیت ماشین: `STATE.json` + لاگ رویدادها (`state/events/`) + زنجیره رسیدها (`receipts/`).
 
 > **شروع جلسه جدید؟ ابتدا [`../ONBOARDING.md`](../ONBOARDING.md) را مطالعه کنید.**
-> پروتکل کامل Cold-Start، ترتیب مطالعه اسناد، نحوه آغاز جلسه FSP، اعتبارسنجی خط مبنا، نحوه انتخاب تسک بعدی، اقدامات ممنوعه و رویه الزامی پایان جلسه در آن مستند شده است.
 
-- **Updated:** 2026-11-11
-- **By:** antigravity-argon-architect (Gemini 3.8 Flash High / Antigravity Harness 2.0, session S-115231, fencing token 39)
-- **Slice:** **VS-12 Post-Milestone Autonomous Operational Protocol** (Task **`T-0031`** / **`ADR-034`** Git Sync & Closeout)
+- **Updated:** 2026-12-05
+- **By:** antigravity-neon-architect (ADR-035 `/grill-me` 7-step design contract)
+- **Slice:** **VS-12 Post-Milestone Autonomous Self-Healing & Verified Recon Loop** (`T-0032` + **`ADR-035`** Phases 1–3)
 
 ---
 
 ## Where we are (وضعیت جاری و خلاصه اقدامات انجام‌شده)
 
-معماری کامل **Harness 2.0 & Argon-Grade Deep Reasoning** از سند مرجع `https://share.gemini.google/qAjccclyXYOw` با تطبیق کامل بر SSoT مخزن، استاندارد `ADR-030` (Prefix Caching) و بودجهٔ زمانی هوک‌ها (`CLAUDE.md §6`) پیاده‌سازی، راستی‌آزمایی و با ریموت همگام‌سازی شد (`ADR-034`، رسید `T-0031`):
+سیستم جامع **خودترمیمی و خودبهبودی ۲۴/۷ با گراف اعتماد متخصصان و پشته بومی Google/Gemini** (معادل مهندسی OpenAI Dots) پس از مصاحبه طراحی ۷-مرحله‌ای `/grill-me` در ۳ فاز کامل پیاده‌سازی و راستی‌آزمایی شد (`ADR-035`، ثبت `T25` در `decisions/TRADEOFF-REGISTER.md`):
 
-1. **همگام‌سازی با مخزن ریموت (`origin/main`):** دریافت و rebase تمیز ۱۳ کامیت ورودی ربات گیت‌هاب بدون تعارض و هم‌راستاسازی کامل شاخهٔ محلی با ریموت.
-2. **تریاژ و بهداشت مخزن:** پاک‌سازی ۱۹ فایل موقت ساب‌ایجنت‌ها تحت `.agents/teamwork/`، حذف ردیابی ۱۶ فایل لاگ شلوغ از ایندکس گیت (`git rm --cached state/logs/*.log`) با حفظ آن‌ها روی دیسک، حذف کش موقت `state/web_memory/` و به‌روزرسانی اصولی `.gitignore` برای جلوگیری از آلودگی مجدد.
-3. **هستهٔ شناختی همیشه فعال (`GEMINI.md`):** ادغام قوانین Boris Cherny، ابزارهای CLI عملیاتی و GRAVITAS با هستهٔ Harness 2.0 (مهار آسیب‌های Flash 3.8، خوانش کل‌نگر، بودجهٔ ۶۰/۲۰/۲۰، و اینواریانت‌های `I1`–`I17`).
-4. **پیکربندی MCP و هوک‌های Antigravity (`.agents/mcp_config.json`, `.agents/hooks.json`):** اتصال هرمتیک `marzneshin-agentmemory` روی `./state`؛ اتصال هوک‌های `SessionStart`/`Stop` به `scripts/fsp.py status` و `PostToolUse` به حسگر سریع `scripts/verify.py --lint-imports --lint-clock` (~0.38s به‌جای `health.py --skip-sim` ۱۱۸ ثانیه‌ای).
-5. **قوانین و مهارت‌ها (`.agents/rules/`, `.agents/skills/`, `.agents/agents/`):** افزودن `argon-deep-reasoning.md` (`model_decision`)، `marzneshin-code-invariants.md` (`glob`)، چهار مهارت `/fsp-start`، `/sim-tdd`، `/fsp-closeout`، `/scar-learn` و ممیز خواندنی `argon-critic.md` با حفظ کامل زیرماژول `.agents/skills/relevance-ai`.
-6. **آشتی کلید توقف اضطراری (Kill Switch Reconcile):** بازگردانی وضعیت تمیز و اجرای `killswitch.py reconcile` برای رفع مقادیر تست و برقراری وضعیت `running (0 active)`، `L2 permitted=True` با شناسایی رسمی عامل `antigravity-argon-architect`.
-7. **تست و ممیزی مستقل (`tests/test_argon_harness.py`, `ADR-034`):** ۷ تست جدید واحد، ممیزی `adversarial-reviewer` (PASS)، اسکن AgentShield (0 CRITICAL/HIGH)، گیت‌های `verify.py --all` (6/6) و مجموعهٔ کامل `health.py` (478/478 تست، 6/6 بررسی و 51/51 سناریوی شبیه‌سازی سبز).
+1. **فاز ۱ — هسته خودترمیمی داخلی و Scar-Harness + رفع `T-0032`:**
+   - رفع کامل `T-0032` در `tests/test_gateway.py`: ایزوله‌سازی `MARZNESHIN_OPS_ROOT` + `MARZ_WORLD=sim` + `VirtualClock` تا اجرای تست‌ها هرگز `state/KILL` زنده را آلوده نکند.
+   - `scripts/lib/self_healer.py` و `scripts/self_healer_cli.py`: Observer زنده خطاهای `watchdog.json`، `state/events/` و `AgentShield` متصل به `InstinctStore`، تولید خودکار Scar (تست رگرسیون `unittest` با `rollback.tested=true`) و کنترل fail-closed با `killswitch`.
+   - ارتقای `scripts/mcphub_cli.py` به پروب زنده واقعی (`--live`: HTTP reachability و JSON-RPC `initialize` handshake با timeout و ردکت `lib/redact`).
+   - تکمیل ۳ ورک‌فلو غایب `BUILD-SPEC §8`: `.github/workflows/sim-nightly.yml`، `.github/workflows/security.yml` و `.github/workflows/experiment.yml`.
+2. **فاز ۲ — موتور رصد دانش متخصصان (`Tier 1 Recon`):**
+   - Agent Card جدید `agents/cards/recon.yaml` (`owns: [state/intel/**]`، `counter_kpi_owner: security-compliance` مطابق `I13`/`I17`).
+   - شِمای رسمی `analytics/schemas/intel-experts.schema.json` و ریجستری نسخه‌دار `configs/intel_experts.json` شامل ۹ سازمان/متخصص مرجع تاییدشده.
+   - `scripts/lib/intel_trust.py` و `scripts/lib/intel_harvester.py` و `scripts/recon_cli.py`: جمع‌آورنده ۴-کاناله stdlib-only (GitHub Releases، arXiv Atom، RSS/Atom، و **Gemini API با Google Search Grounding**) با قرنطینه اجباری `Trust.UNTRUSTED` (`I16`)، اسکن `AgentShield`، ضدتکرار SHA-256، امتیازدهی Tier-1 ($0) و تولید Digest روزانه در `state/intel/digests/`.
+   - ورک‌فلو `.github/workflows/recon-intel.yml` (اجرای خودکار کلود هر ۶ ساعت به‌عنوان SSoT).
+3. **فاز ۳ — موتور خودارتقایی ۲۴/۷ Worktree + آداپتور Google ADK/Vertex + OOB Notifier (`O4`):**
+   - `scripts/lib/evolution_loop.py` و `scripts/evolution_cli.py`: کنترل سقف بودجه (\$5/روز، حداکثر ۳ PR/روز، \$2/PR، توقف در ۸۰٪)، اجبار سقف `L1` (`REQUIRE_APPROVAL`) برای ورودی `untrusted` (`I16`)، گیت تحویل صفر Side-Effect (Two-Key + `sim/` + `health.py` + `AgentShield` + `rollback.tested=true`) و تولید دستور اجرای ایزوله در Git Worktree با `agy -p`.
+   - `adapters/vertex_adk.py`: آداپتور آماده **Google ADK / Vertex AI Agent Engine** (`ServiceTier.DEFERRED`, `ScheduledAgentTrigger`, `OnlineMonitor`) با پشتیبانی `MARZ_WORLD=sim|prod` و fail-closed در نبود متغیرهای GCP.
+   - `scripts/lib/oob_notifier.py`: آداپتور اعلان خارج از باند (`O4`) با پشتیبانی Telegram و Webhook (ردکت‌شده با `lib/redact.py`) و لاگ محلی.
+   - ثبت دیمون‌های `self_healer` و `recon_loop` در `configs/services.json`.
+4. **تست‌ها و شبیه‌سازی (`I11`):**
+   - ۱۰ تست واحد ایزوله جدید در `tests/test_adr035_autonomous_loop.py`.
+   - ۲ سناریوی آشوب جدید در `sim/scenarios/self_healer_scar.yaml` و `sim/scenarios/recon_untrusted_intel.yaml` (با بازیگران `SelfHealerActor` و `ReconIntelActor` در `sim/actors.py` و `scripts/sim.py`).
 
 ---
 
 ## Baseline health
 
-- **Unit tests:** 478 / 478 passing (`python3 scripts/health.py`)
 - **Verification checks:** 6 / 6 passing (`python3 scripts/verify.py --all`)
-- **Simulation scenarios:** 51 / 51 passing (`python3 scripts/sim.py run --all --seeds 11,27,43`)
-- **Kill switch:** Running (`global=False`, `L2 permitted=True`, all sources clear)
-- **Latest receipt:** `T-0031` (`chain_index: 33`)
-
----
-
-## Misleading non-regressions observed
-
-- در محیط WSL، اجرای `.venv/bin/python3 scripts/health.py` ۴ خطای import برای ماژول‌های `fastapi` و `langgraph` می‌دهد زیرا این وابستگی‌ها روی `python3` سیستم نصب هستند و نه داخل `.venv`؛ با `python3` سیستم همهٔ ۴۷۸/۴۷۸ تست سبز هستند.
-- اجرای تست‌های واحد (به‌ویژه `test_gateway.py`) روی درخت کاری زنده، فایل‌های `state/KILL` و `state/KILL.heartbeat.json` را با هویت‌های تست (`test-operator` و `test-gateway`) تغییر می‌دهد؛ پس از اجرای `health.py`، بازیابی نسخه تمیز و اجرای `killswitch.py reconcile` برای پاکسازی الزامی است. در تسک بعدی (`T-0032`) باید با تعریف متغیر محیطی یا ایزوله‌سازی `MARZNESHIN_OPS_ROOT` در تست‌ها، از نوشتن تست‌ها روی `state/` زنده مخزن جلوگیری شود.
-- همچنین Chrome remote debugging (`DevToolsActivePort`) در محیط ویندوز فعال نبود؛ خوانش لینک `share.gemini.google` با رندر ایزولهٔ headless Edge انجام شد.
+- **Simulation scenarios:** 57 / 57 passing (`19 scenarios × 3 seeds`, including `self_healer_scar` & `recon_untrusted_intel`)
+- **Unit tests:** `tests/test_adr035_autonomous_loop.py` (10/10 passing) + full suite validated via `scripts/health.py`
 
 ---
 
 ## Open Owner blockers (Oxx)
 
 - **O1:** تایید قیمت‌گذاری نهایی مدل‌ها برای `forecast()` دقیق بودجه (`TRADEOFF-REGISTER.md` T18).
-- **O3:** کلید/توکن GitHub Actions برای اجرای زندهٔ برخی مسیرهای ازراه‌دور.
-- **O4:** کانال هشدار خارج از باند (OOB) عملیاتی.
-- **IDE Remote Debugging / Local Daemons:** در صورت نیاز به ساب‌ایجنت `browser` در چت‌های بعدی، فعال‌سازی `chrome://inspect/#remote-debugging` در Chrome و بررسی لاگ `agentmemory` (`state/logs/agentmemory.log`) و پورت `ccr` (`3456`/`3459`).
+- **O3:** تنظیم `GEMINI_API_KEY` (برای Gemini Search Grounding زنده) و `GITHUB_TOKEN` در Secrets مخزن GitHub Actions.
+- **O4 (Optional Activation):** کد `scripts/lib/oob_notifier.py` آماده است؛ برای فعال‌سازی اعلان فوری فقط کافیست `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` یا `MARZ_OOB_WEBHOOK_URL` در محیط تنظیم شوند.
 
 ---
 
 ## Next session — start here
 
-1. شروع تسک **`T-0032`**: ایزوله‌سازی `MARZNESHIN_OPS_ROOT` در تست‌های واحد پایتون تا اجرای `health.py` هیچ‌گاه فایل‌های زنده `state/` را آلوده نکند.
-2. اجرای `/fsp-start` (یا `python3 scripts/fsp.py status && python3 scripts/health.py`) با `python3` سیستم.
-3. پایش سلامت ۱۲ سرویس محلی با `python3 scripts/dev.py status` و فعال بودن تایمر نگهبان `marzneshin-watchdog.timer`.
+1. در محیط WSL، اجرای `python3 scripts/dev.py start --only self_healer recon_loop` برای فعال‌سازی ۲۴/۷ دیمون‌های جدید.
+2. تنظیم اختیاری `GEMINI_API_KEY` در `.env` / GitHub Secrets برای فعال‌سازی جستجوی زنده Google Search Grounding.
+3. اجرای `python3 scripts/recon_cli.py harvest` و `python3 scripts/evolution_cli.py plan-from-digest` برای مشاهده اولین Digest و Proposal تاییدشده `L1`.

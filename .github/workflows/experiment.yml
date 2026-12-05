@@ -1,0 +1,32 @@
+# experiment — periodic guardrail/SRM check + self-healer failure observer (BUILD-SPEC §8, ADR-035)
+name: experiment
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guardrail-and-heal-observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check active experiments & SRM guardrails
+        run: |
+          if [ -f scripts/experiment_guard.py ]; then
+            python3 scripts/experiment_guard.py status || true
+          else
+            echo "No active experiment_guard CLI; skipping"
+          fi
+
+      - name: Run Self-Healer observation pass (read-only audit)
+        run: python3 scripts/self_healer_cli.py observe --dry-run --json

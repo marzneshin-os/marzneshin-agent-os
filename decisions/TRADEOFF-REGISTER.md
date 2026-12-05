@@ -29,3 +29,4 @@
 | T22 | Multi-agent | تخصص و موازی‌سازی | هزینهٔ توکن و هماهنگی | budget per agent + reservation + Context Efficiency KPI | BUILD-SPEC §۱۸ |
 | T23 | نتیجهٔ T2 ابتدا روی پلتفرم، سپس آینه به repo | پنجرهٔ ناسازگاری کوتاه queued/completed | heartbeat + رویداد آینه + idem store | ADR-005 D34 |
 | T24 | heartbeat در sim توسط بازیگر dispatcher تازه می‌شود | یک بازیگر با دو نقش | جداسازی در VS-4 اگر سناریو پیچیده شد | ADR-005 D33 |
+| T25 | چرخه خودترمیمی و رصد ۲۴/۷ متخصصان با گیت L1 PR و پشته Google/Gemini | ارتقای مستمر زیرساخت بدون Side-Effect روی main، خودترمیمی Scar-Driven و رصد مستند با Search Grounding | هزینه توکن کنترل‌شده (تا \$5/روز) و تاخیر تایید انسانی یک‌کلیکی برای ادغام PRهای منبع بیرونی | مسیریابی ۳-طبقه ($0 قطعی ← Gemini Flash/FreeLLM ← Frontier فقط Score≥0.75)، قرنطینه `I16` (`Trust.UNTRUSTED`)، Worktree ایزوله + `sim/` + Two-Key و سقف سخت بودجه/PR | ADR-035 D35.1–D35.5 |

@@ -86,6 +86,13 @@ RISK_MATRIX: list[tuple[str, str, int, list[str]]] = [
     ("llm.*",             "internal_artifact", 3, ["receipt"]),
     ("config.*",          "reversible_config", 3, ["receipt", "rollback_tested",
                                                     "auto_revert_on_slo_breach"]),
+    # ADR-035 additions: 24/7 Recon intelligence harvesting (read-only),
+    # internal Self-Healer (reversible with receipt/rollback), and sandboxed
+    # Evolution PR proposals (always L1 owner-approved with sim evidence).
+    ("recon.*",           "read_analyze",      4, ["rate_limit"]),
+    ("healer.*",          "reversible_config", 3, ["receipt", "rollback_tested"]),
+    ("evolution.*",       "infra_mutate",      1, ["sim_evidence", "rollback_tested",
+                                                   "owner_approve"]),
     ("pricing.*",         "pricing_contract",  0, ["proposal_only"]),
     ("tos.*",             "pricing_contract",  0, ["proposal_only"]),
 ]

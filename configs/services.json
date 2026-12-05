@@ -190,5 +190,23 @@
             "timeout_s": 2,
             "critical": false
         }
+    },
+    "self_healer": {
+        "command": "python3 scripts/self_healer_cli.py watch --interval 300",
+        "process_match": "self_healer_cli.py watch",
+        "description": "ADR-035 24/7 Self-Healer & Scar-Harness Observer Daemon",
+        "health": {
+            "type": "process",
+            "critical": false
+        }
+    },
+    "recon_loop": {
+        "command": "python3 scripts/recon_cli.py watch --interval 21600",
+        "process_match": "recon_cli.py watch",
+        "description": "ADR-035 24/7 Verified Expert Tech-Intel Harvester Daemon (I16)",
+        "health": {
+            "type": "process",
+            "critical": false
+        }
     }
 }
