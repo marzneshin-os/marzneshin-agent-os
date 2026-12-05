@@ -212,7 +212,7 @@
     "status": "Done",
     "task_id": "ADR-028-three-tier-harness-loop-graph-architecture",
     "title": "Decision: ADR-028-three-tier-harness-loop-graph-architecture",
-    "updated_at": "2026-11-11T11:52:47.078Z",
+    "updated_at": "2026-12-05T08:06:08.202Z",
     "workflow": "Security & Gov"
   },
   "ADR-029-aws-bedrock-credit-pool-zero-cost-guardrail": {
@@ -224,7 +224,7 @@
     "status": "Done",
     "task_id": "ADR-029-aws-bedrock-credit-pool-zero-cost-guardrail",
     "title": "Decision: ADR-029-aws-bedrock-credit-pool-zero-cost-guardrail",
-    "updated_at": "2026-11-11T11:52:47.083Z",
+    "updated_at": "2026-12-05T08:06:08.281Z",
     "workflow": "Security & Gov"
   },
   "ADR-030-deterministic-prompt-prefix-stratification-kv-cache": {
@@ -236,7 +236,7 @@
     "status": "Done",
     "task_id": "ADR-030-deterministic-prompt-prefix-stratification-kv-cache",
     "title": "Decision: ADR-030-deterministic-prompt-prefix-stratification-kv-cache",
-    "updated_at": "2026-11-11T11:52:47.089Z",
+    "updated_at": "2026-12-05T08:06:08.362Z",
     "workflow": "Security & Gov"
   },
   "ADR-034-antigravity-harness2-argon-reasoning": {
@@ -248,7 +248,19 @@
     "status": "Done",
     "task_id": "ADR-034-antigravity-harness2-argon-reasoning",
     "title": "Decision: ADR-034-antigravity-harness2-argon-reasoning",
-    "updated_at": "2026-11-11T11:52:47.096Z",
+    "updated_at": "2026-12-05T08:06:08.472Z",
+    "workflow": "Security & Gov"
+  },
+  "ADR-035-autonomous-self-healing-and-intel-loop": {
+    "created_at": "2026-12-05T07:59:03.418Z",
+    "fields": {
+      "Autonomy Level": "L3",
+      "Slice": "VS-12"
+    },
+    "status": "Done",
+    "task_id": "ADR-035-autonomous-self-healing-and-intel-loop",
+    "title": "Decision: ADR-035-autonomous-self-healing-and-intel-loop",
+    "updated_at": "2026-12-05T08:06:08.583Z",
     "workflow": "Security & Gov"
   },
   "CARD-adversarial-reviewer": {
@@ -260,7 +272,7 @@
     "status": "Done",
     "task_id": "CARD-adversarial-reviewer",
     "title": "Agent Card: adversarial-reviewer",
-    "updated_at": "2026-11-11T11:52:47.126Z",
+    "updated_at": "2026-12-05T08:06:08.746Z",
     "workflow": "Knowledge"
   },
   "CARD-analytics-engineer": {
@@ -272,7 +284,7 @@
     "status": "Done",
     "task_id": "CARD-analytics-engineer",
     "title": "Agent Card: analytics-engineer",
-    "updated_at": "2026-11-11T11:52:47.131Z",
+    "updated_at": "2026-12-05T08:06:08.830Z",
     "workflow": "Knowledge"
   },
   "CARD-config-engineer": {
@@ -284,7 +296,7 @@
     "status": "Done",
     "task_id": "CARD-config-engineer",
     "title": "Agent Card: config-engineer",
-    "updated_at": "2026-11-11T11:52:47.118Z",
+    "updated_at": "2026-12-05T08:06:08.916Z",
     "workflow": "Knowledge"
   },
   "CARD-handoff-guardian": {
@@ -296,7 +308,7 @@
     "status": "Done",
     "task_id": "CARD-handoff-guardian",
     "title": "Agent Card: handoff-guardian",
-    "updated_at": "2026-11-11T11:52:47.137Z",
+    "updated_at": "2026-12-05T08:06:09.168Z",
     "workflow": "Knowledge"
   },
   "CARD-infra-sre": {
@@ -308,7 +320,7 @@
     "status": "Done",
     "task_id": "CARD-infra-sre",
     "title": "Agent Card: infra-sre",
-    "updated_at": "2026-11-11T11:52:47.113Z",
+    "updated_at": "2026-12-05T08:06:09.281Z",
     "workflow": "Knowledge"
   },
   "CARD-orchestrator": {
@@ -320,7 +332,7 @@
     "status": "Done",
     "task_id": "CARD-orchestrator",
     "title": "Agent Card: orchestrator",
-    "updated_at": "2026-11-11T11:52:47.108Z",
+    "updated_at": "2026-12-05T08:06:09.395Z",
     "workflow": "Knowledge"
   },
   "CARD-qa-gate": {
@@ -332,7 +344,19 @@
     "status": "Done",
     "task_id": "CARD-qa-gate",
     "title": "Agent Card: qa-gate",
-    "updated_at": "2026-11-11T11:52:47.142Z",
+    "updated_at": "2026-12-05T08:06:09.489Z",
+    "workflow": "Knowledge"
+  },
+  "CARD-recon": {
+    "created_at": "2026-12-05T07:59:03.605Z",
+    "fields": {
+      "Autonomy Level": "L3",
+      "Slice": "VS-12"
+    },
+    "status": "Done",
+    "task_id": "CARD-recon",
+    "title": "Agent Card: recon",
+    "updated_at": "2026-12-05T08:06:09.563Z",
     "workflow": "Knowledge"
   },
   "CARD-security-compliance": {
@@ -344,7 +368,7 @@
     "status": "Done",
     "task_id": "CARD-security-compliance",
     "title": "Agent Card: security-compliance",
-    "updated_at": "2026-11-11T11:52:47.102Z",
+    "updated_at": "2026-12-05T08:06:09.644Z",
     "workflow": "Knowledge"
   },
   "HEALTH-BASELINE-TASK": {
@@ -358,7 +382,7 @@
     "status": "Done",
     "task_id": "HEALTH-BASELINE-TASK",
     "title": "Health Baseline (VS-12)",
-    "updated_at": "2026-11-11T11:52:47.054Z",
+    "updated_at": "2026-12-05T08:06:07.817Z",
     "workflow": "Control Room"
   },
   "KILL-SWITCH-TASK": {
@@ -371,7 +395,7 @@
     "status": "In Progress",
     "task_id": "KILL-SWITCH-TASK",
     "title": "Global Kill Switch (K3)",
-    "updated_at": "2026-11-11T11:52:47.048Z",
+    "updated_at": "2026-12-05T08:06:07.595Z",
     "workflow": "Control Room"
   },
   "T-moxt-0001": {
@@ -1976,18 +2000,54 @@
     "updated_at": "2026-11-11T11:52:47.176Z",
     "workflow": "control-room"
   },
+  "T-moxt-0214": {
+    "created_at": "2026-12-05T07:59:03.721Z",
+    "fields": {},
+    "status": "Backlog",
+    "task_id": "T-moxt-0214",
+    "title": "contract",
+    "updated_at": "2026-12-05T07:59:03.721Z",
+    "workflow": "control-room"
+  },
+  "T-moxt-0215": {
+    "created_at": "2026-12-05T07:59:03.765Z",
+    "fields": {},
+    "status": "Backlog",
+    "task_id": "T-moxt-0215",
+    "title": "contract",
+    "updated_at": "2026-12-05T07:59:03.765Z",
+    "workflow": "control-room"
+  },
+  "T-moxt-0216": {
+    "created_at": "2026-12-05T08:05:07.448Z",
+    "fields": {},
+    "status": "Backlog",
+    "task_id": "T-moxt-0216",
+    "title": "contract",
+    "updated_at": "2026-12-05T08:05:07.448Z",
+    "workflow": "control-room"
+  },
+  "T-moxt-0217": {
+    "created_at": "2026-12-05T08:05:07.701Z",
+    "fields": {},
+    "status": "Backlog",
+    "task_id": "T-moxt-0217",
+    "title": "contract",
+    "updated_at": "2026-12-05T08:05:07.701Z",
+    "workflow": "control-room"
+  },
   "WS-agentic-core": {
     "created_at": "2026-09-18T14:30:37.149Z",
     "fields": {
       "Autonomy Level": "L2",
-      "Owner (agent)": "agent:antigravity-argon-architect",
+      "Owner (agent)": "free",
       "Receipt ID": "T-0031",
       "Slice": "VS-12"
     },
     "status": "Done",
     "task_id": "WS-agentic-core",
     "title": "Workstream: agentic-core",
-    "updated_at": "2026-11-11T11:52:47.060Z",
+    "updated_at": "2026-12-05T08:06:07.985Z",
     "workflow": "Engineering"
   },
   "WS-main": {
@@ -2001,7 +2061,7 @@
     "status": "In Progress",
     "task_id": "WS-main",
     "title": "Workstream: main",
-    "updated_at": "2026-11-11T11:52:47.066Z",
+    "updated_at": "2026-12-05T08:06:08.103Z",
     "workflow": "Engineering"
   }
 }

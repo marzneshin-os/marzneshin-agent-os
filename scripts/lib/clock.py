@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 import random
+import sys
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Protocol
@@ -104,9 +105,18 @@ def get_clock() -> Clock:
 
 
 def set_clock(clock: Clock | None) -> None:
-    """Install a clock. Tests and sim/ call this; production never does."""
+    """Install a clock. Tests and sim/ call this; production never does.
+
+    Synchronises both `lib.clock` and `scripts.lib.clock` aliases when both are
+    loaded in sys.modules so test tearDown() can never leak a VirtualClock into
+    subsequent tests imported under the other package prefix.
+    """
     global _ACTIVE
     _ACTIVE = clock
+    for alias in ("lib.clock", "scripts.lib.clock"):
+        mod = sys.modules.get(alias)
+        if mod is not None and mod is not sys.modules.get(__name__):
+            mod._ACTIVE = clock
 
 
 def now() -> datetime:
