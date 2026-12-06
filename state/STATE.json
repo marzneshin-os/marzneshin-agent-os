@@ -3,8 +3,8 @@
   "budget": {
     "day": "2026-12-06",
     "forecast": {
-      "tokens": 4554,
-      "usd": 0.0106
+      "tokens": 3952,
+      "usd": 0.0092
     },
     "state": "normal",
     "tokens_spent_today": 3600,
@@ -14,7 +14,7 @@
   "canary": {
     "active_experiments": 0
   },
-  "compacted_event_hash": "sha256:1c19d650ba4f0acfc3c7e0025383d0519cd713f54e89235bf102d4665b58ddc1",
+  "compacted_event_hash": "sha256:c14233b2b52c4cb3e66db5186440ec9e35cb161117ebb69fb202685721dda9a8",
   "compacted_from": {
     "actor_seq_watermarks": {
       "prod:agent-adversarial-reviewer": 3,
@@ -41,28 +41,28 @@
       "prod:system-a2a-router": 2,
       "prod:system-bootstrap": 3,
       "prod:system-coldrestore": 29,
-      "prod:system-compact": 435,
+      "prod:system-compact": 436,
       "prod:system-events": 5,
       "prod:system-reaper": 14,
       "prod:system-system": 255,
       "prod:system-watchdog": 20971
     },
-    "event_count": 15,
-    "event_hash": "sha256:1c19d650ba4f0acfc3c7e0025383d0519cd713f54e89235bf102d4665b58ddc1",
-    "until_ts": "2026-12-06T18:58:09.317Z",
+    "event_count": 16,
+    "event_hash": "sha256:c14233b2b52c4cb3e66db5186440ec9e35cb161117ebb69fb202685721dda9a8",
+    "until_ts": "2026-12-06T21:51:30.168Z",
     "window": [
       "2026-12-04",
       "2026-12-06"
     ]
   },
-  "compacted_from_events": 15,
+  "compacted_from_events": 16,
   "experiments": {
     "active": 0,
     "killed": 0,
     "shipped": 0,
     "total": 0
   },
-  "generated_at": "2026-12-06T18:58:09.317Z",
+  "generated_at": "2026-12-06T21:51:30.168Z",
   "generated_by": "compact.py",
   "growth": {
     "funnel_overall_conversion": 0.0,
@@ -70,16 +70,16 @@
     "paid_users": 0
   },
   "kill_switch": {
-    "fail_closed_engaged": false,
-    "freshness_s": 0.203188,
+    "fail_closed_engaged": true,
+    "freshness_s": 10401.054566,
     "global": false,
-    "read_at": "2026-12-06T18:58:09.314Z",
+    "read_at": "2026-12-06T21:51:30.165Z",
     "read_from": [
       "K1:state/KILL",
       "K2:env/KILL_SWITCH"
     ],
     "scoped": [],
-    "verdict": "running"
+    "verdict": "unknown"
   },
   "kpis": {
     "crash_rate": 0.1765,
