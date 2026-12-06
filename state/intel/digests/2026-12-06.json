@@ -1,14 +1,14 @@
 {
   "date": "2026-12-06",
   "dry_run": false,
-  "generated_at": "2026-12-06T17:11:55.797Z",
+  "generated_at": "2026-12-06T17:22:58.941Z",
   "items": [],
   "schema_version": "1.0.0",
   "stats": {
     "accepted_count": 0,
     "blocked_injection_count": 0,
-    "duplicate_count": 21,
+    "duplicate_count": 13,
     "high_value_count": 0,
-    "raw_count": 52
+    "raw_count": 34
   }
 }

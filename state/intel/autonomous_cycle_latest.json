@@ -1,6 +1,6 @@
 {
-  "completed_at": "2026-12-06T17:11:56.206Z",
-  "cycle_id": "cyc-f51f825dcc",
+  "completed_at": "2026-12-06T17:22:59.398Z",
+  "cycle_id": "cyc-7f267c89a2",
   "digest_notification": {
     "date": "2026-12-06",
     "digest_hash": "96b84f653a36d281",
@@ -14,7 +14,7 @@
       "day": "2026-12-06",
       "proposal_ids": [],
       "prs_created": 0,
-      "updated_at": "2026-12-06T17:11:56.041Z",
+      "updated_at": "2026-12-06T17:22:59.234Z",
       "usd_spent": 0.0
     },
     "held_by_deadman": false,
@@ -34,7 +34,7 @@
       "k5_findings": [],
       "killed": false,
       "reconciled": true,
-      "reconciled_at": "2026-12-06T17:10:23.257Z",
+      "reconciled_at": "2026-12-06T17:21:56.552Z",
       "sources": [
         "K1:state/KILL",
         "K2:env/KILL_SWITCH",
@@ -46,9 +46,9 @@
   "recon": {
     "accepted_count": 0,
     "blocked_injection_count": 0,
-    "duplicate_count": 21,
+    "duplicate_count": 13,
     "high_value_count": 0,
-    "raw_count": 52
+    "raw_count": 34
   },
   "schema_version": "1.0.0",
   "self_healer": {
@@ -57,6 +57,6 @@
     "total_observed": 29,
     "zombie_leases_detected": 0
   },
-  "started_at": "2026-12-06T17:10:21.696Z",
+  "started_at": "2026-12-06T17:21:56.281Z",
   "world": "prod"
 }
