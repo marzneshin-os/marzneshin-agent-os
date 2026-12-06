@@ -1,0 +1,44 @@
+{
+  "autonomy_granted": 1,
+  "branch_name": "evo/evo-5516be88f9",
+  "created_at": "2026-12-05T19:03:33.717Z",
+  "estimated_cost_usd": 0.85,
+  "expert_id": "anthropic-engineering",
+  "gates": {
+    "checks": {
+      "adversarial_two_key": true,
+      "agentshield": true,
+      "health": true,
+      "rollback_tested": true,
+      "sim": true,
+      "verify": true
+    },
+    "evaluated_at": "2026-12-05T19:15:00.000Z",
+    "ready_for_l1_pr": true,
+    "reasons": []
+  },
+  "headless_agent_command": "RECON_GEMINI_MODEL=gemini-3.5-flash-lite python3 scripts/router_cli.py run --combo freellm-coding --proposal state/intel/proposals/evo-5516be88f9.json --branch evo/evo-5516be88f9",
+  "human_decision": {
+    "by": "human:owner",
+    "decided_at": "2026-12-05T19:11:22.408Z",
+    "decision": "approve",
+    "pin_hash": "sha256:93a8f57d46cdbbdfdfff058d1dc22a9817647df73973eb0788bc48c4ffba811c",
+    "reason": "owner approved"
+  },
+  "policy_decision": "require_approval",
+  "policy_reason": "infra_mutate at L1 requires approval from Owner",
+  "proposal_id": "evo-5516be88f9",
+  "relevance_score": 0.88,
+  "rollback": {
+    "method": "git worktree remove --force ../evo/evo-5516be88f9 && git branch -D evo/evo-5516be88f9",
+    "tested": true,
+    "tested_at": "2026-12-05T19:03:33.717Z",
+    "tested_in": "prod"
+  },
+  "runner_backend": "api_worker",
+  "source_channel": "github",
+  "source_item_id": "intel-59a8999f2a77",
+  "status": "approved_l1",
+  "title": "anthropics/claude-code v2.1.335: v2.1.335",
+  "worktree_command": "python3 scripts/worktree_cli.py create evo/evo-5516be88f9"
+}

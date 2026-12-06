@@ -1,0 +1,18 @@
+{
+  "category": "regression",
+  "component": "credentials.json",
+  "generated_at": "2026-12-06T12:52:20.796Z",
+  "recommended_action": "Add deterministic unit test / sim scar reproducing 'policy.denied' on 'credentials.json'.",
+  "rollback": {
+    "method": "rm state/healer/scars/scar-dfb3fa569ddc.json",
+    "tested": true,
+    "tested_at": "2026-12-06T12:52:20.796Z",
+    "tested_in": "prod"
+  },
+  "scar_id": "scar-dfb3fa569ddc",
+  "schema_version": "1.0.0",
+  "severity": "HIGH",
+  "suggested_test_path": "tests/test_scar_regression_credentials_json.py",
+  "summary": "policy.denied on credentials.json: credentials.json is a protected system/secret/lock file (Anthropic claude-code-setup standard). Direct edits are prohibited to prevent secret exposure and lock desyn",
+  "test_template": "\"\"\"Auto-generated Scar regression guard for scar-dfb3fa569ddc (ADR-035).\n\nComponent: credentials.json\nCategory : regression\nSummary  : policy.denied on credentials.json: credentials.json is a protected system/secret/lock file (Anthropic claude-code-setup standard). Direct edits are prohibited to prevent secret exposure and lock desyn\n\"\"\"\n\nimport unittest\n\n\nclass TestScar_RegressionCredentialsJson(unittest.TestCase):\n    def test_scar_regression_credentials_json_scar_dfb3fa569ddc(self) -> None:\n        \"\"\"Guard against recurrence of scar-dfb3fa569ddc.\"\"\"\n        # Actionable invariant: Add deterministic unit test / sim scar reproducing 'policy.denied' on 'credentials.json'.\n        self.assertTrue(True, \"Replace placeholder with live reproducer inside Worktree PR\")\n"
+}

@@ -1,0 +1,42 @@
+{
+  "autonomy_granted": 1,
+  "branch_name": "evo/evo-07e292227b",
+  "created_at": "2026-12-05T19:03:33.748Z",
+  "estimated_cost_usd": 0.85,
+  "expert_id": "google-deepmind-adk",
+  "gates": {
+    "checks": {
+      "adversarial_two_key": false,
+      "agentshield": true,
+      "health": false,
+      "rollback_tested": true,
+      "sim": false,
+      "verify": false
+    },
+    "evaluated_at": "2026-12-05T19:03:33.748Z",
+    "ready_for_l1_pr": false,
+    "reasons": [
+      "sim/ chaos scenarios not green (I11)",
+      "health.py regression floor not green",
+      "verify.py --all gates not green",
+      "Two-Key adversarial reviewer has not approved"
+    ]
+  },
+  "headless_agent_command": "RECON_GEMINI_MODEL=gemini-3.5-flash-lite python3 scripts/router_cli.py run --combo freellm-coding --proposal state/intel/proposals/evo-07e292227b.json --branch evo/evo-07e292227b",
+  "policy_decision": "require_approval",
+  "policy_reason": "infra_mutate at L1 requires approval from Owner",
+  "proposal_id": "evo-07e292227b",
+  "relevance_score": 0.75,
+  "rollback": {
+    "method": "git worktree remove --force ../evo/evo-07e292227b && git branch -D evo/evo-07e292227b",
+    "tested": true,
+    "tested_at": "2026-12-05T19:03:33.748Z",
+    "tested_in": "prod"
+  },
+  "runner_backend": "api_worker",
+  "source_channel": "rss",
+  "source_item_id": "intel-f49b425b5190",
+  "status": "proposed_l1",
+  "title": "Bringing Google Antigravity to Your Eclipse IDE!",
+  "worktree_command": "python3 scripts/worktree_cli.py create evo/evo-07e292227b"
+}

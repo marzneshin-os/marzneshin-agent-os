@@ -31,16 +31,21 @@
    - `scripts/lib/oob_notifier.py`: آداپتور اعلان خارج از باند (`O4`) با پشتیبانی Telegram و Webhook (ردکت‌شده با `lib/redact.py`) و لاگ محلی.
    - ثبت دیمون‌های `self_healer` و `recon_loop` در `configs/services.json`.
 4. **تست‌ها و شبیه‌سازی (`I11`):**
-   - ۱۰ تست واحد ایزوله جدید در `tests/test_adr035_autonomous_loop.py`.
-   - ۲ سناریوی آشوب جدید در `sim/scenarios/self_healer_scar.yaml` و `sim/scenarios/recon_untrusted_intel.yaml` (با بازیگران `SelfHealerActor` و `ReconIntelActor` در `sim/actors.py` و `scripts/sim.py`).
+   - ۲۰ تست واحد ایزوله در `tests/test_adr035_autonomous_loop.py` + ۷ تست در `tests/test_autonomous_daemon.py` (`T-0032` + سخت‌سازی امنیتی `CWE-22`, `CorruptState`, `I6`, `I16`).
+   - ۳ سناریوی آشوب ADR-035 در `sim/scenarios/` شامل `self_healer_scar.yaml`، `recon_untrusted_intel.yaml` و `tri_plane_quota_handoff.yaml`.
+5. **الحاقیه `D35.7` و فعال‌سازی ۳-لایه ۲۴/۷ (`@DjowDj0w` Intel / `T26`):**
+   - `scripts/lib/quota_planes.py` (stdlib-only، `lib.clock`، `lib.redact`، `policy.wrap_untrusted`): جداسازی ۳ صفحه `gemini_app` / `ai_studio` / `local_exec` (پیش‌فرض `api_worker` با صفر مصرف سهمیه Antigravity IDE)، لنگر کانتکست اتمیک `.context.md` با `Git HEAD` و `context_hash` قطعی، و `evaluate_cross_plane_review()`.
+   - ارتقای `.github/workflows/recon-intel.yml` (`mobile-brief --all`, `tri-plane-handoff --all`, `notify-digest`)، رفع باگ import در `_adapter_adk_health()` (`autonomous_daemon.py`) و انتشار امن به `origin/main` (`7448dfc7`, CI `validate` `47652022931` سبز).
+   - فعال‌سازی لایه محلی ۲۴/۷: ۱۶/۱۷ سرویس WSL فعال (`headroom`, `self_healer`, `recon_loop`, `autonomous_loop` با `marzneshin-autonomous.service` و `Linger=yes`) + ثبت `MarzneshinAutonomousLoop` در Windows Task Scheduler با `C:\Users\Asus\bin\python3.exe`.
 
 ---
 
 ## Baseline health
 
-- **Verification checks:** 6 / 6 passing (`python3 scripts/verify.py --all`)
-- **Simulation scenarios:** 57 / 57 passing (`19 scenarios × 3 seeds`, including `self_healer_scar` & `recon_untrusted_intel`)
-- **Unit tests:** `tests/test_adr035_autonomous_loop.py` (10/10 passing) + full suite validated via `scripts/health.py`
+- **Verification checks:** 7 / 7 passing (`wsl python3 scripts/verify.py --all`)
+- **Simulation scenarios:** 60 / 60 passing (`20 scenarios × 3 seeds`, including `tri_plane_quota_handoff`)
+- **Unit tests:** 519+ tests passing via `wsl python3 scripts/health.py`
+- **Security Scan:** `wsl python3 scripts/ecc_cli.py scan --strict` → `0 CRITICAL / 0 HIGH / 0 MEDIUM`
 
 ---
 

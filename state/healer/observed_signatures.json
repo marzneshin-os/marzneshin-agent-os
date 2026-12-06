@@ -1,0 +1,176 @@
+{
+  "scar-09ee734bfe87": {
+    "category": "circuit_open",
+    "component": "headroom",
+    "first_seen": "2026-12-05T19:02:32.898Z",
+    "instinct_id": "inst_fa23c4d0ac22"
+  },
+  "scar-0e3264ed4da6": {
+    "category": "regression",
+    "component": "exp-test-guardrail-1796498278",
+    "first_seen": "2026-12-05T19:18:33.788Z",
+    "instinct_id": "inst_6e97d6c1ea3a"
+  },
+  "scar-1393ab355968": {
+    "category": "regression",
+    "component": "exp-test-guardrail-1796457543",
+    "first_seen": "2026-12-05T19:02:32.918Z",
+    "instinct_id": "inst_e10994dae979"
+  },
+  "scar-328c791f6dbc": {
+    "category": "regression",
+    "component": "exp-test-guardrail-1796496773",
+    "first_seen": "2026-12-05T19:02:32.980Z",
+    "instinct_id": "inst_1384e378c484"
+  },
+  "scar-381cce2fca9d": {
+    "category": "regression",
+    "component": ".git/config",
+    "first_seen": "2026-12-05T19:02:33.087Z",
+    "instinct_id": "inst_48e793d29db1"
+  },
+  "scar-3a97fae9ad93": {
+    "category": "regression",
+    "component": "exp-test-guardrail-1796559527",
+    "first_seen": "2026-12-06T12:52:18.335Z",
+    "instinct_id": "inst_5ac36c3a56fe"
+  },
+  "scar-478449e51545": {
+    "category": "regression",
+    "component": "exp-test-guardrail-1796558401",
+    "first_seen": "2026-12-06T12:52:18.289Z",
+    "instinct_id": "inst_b285c3042cc2"
+  },
+  "scar-54c10f50c1da": {
+    "category": "regression",
+    "component": "exp-test-guardrail-1796558303",
+    "first_seen": "2026-12-06T12:52:18.260Z",
+    "instinct_id": "inst_c2c439f9cdd5"
+  },
+  "scar-60d282f6c9e2": {
+    "category": "regression",
+    "component": "exp-test-guardrail-1796575703",
+    "first_seen": "2026-12-06T16:59:04.135Z",
+    "instinct_id": "inst_a5696e12a477"
+  },
+  "scar-73e8ffff94b6": {
+    "category": "regression",
+    "component": ".env.local",
+    "first_seen": "2026-12-06T12:52:18.382Z",
+    "instinct_id": "inst_4dde7e36e8dd"
+  },
+  "scar-790c3730de7e": {
+    "category": "regression",
+    "component": "package-lock.json",
+    "first_seen": "2026-12-05T19:02:33.032Z",
+    "instinct_id": "inst_a8bb2737db80"
+  },
+  "scar-7c0c6c20d351": {
+    "category": "regression",
+    "component": ".git/config",
+    "first_seen": "2026-12-06T12:52:18.477Z",
+    "instinct_id": "inst_48e793d29db1"
+  },
+  "scar-8020e28d4273": {
+    "category": "regression",
+    "component": "staged",
+    "first_seen": "2026-12-05T19:02:33.106Z",
+    "instinct_id": "inst_8ed162ee6345"
+  },
+  "scar-8942591fdc70": {
+    "category": "regression",
+    "component": "exp-test-guardrail-1796457907",
+    "first_seen": "2026-12-05T19:02:32.941Z",
+    "instinct_id": "inst_9aef65434348"
+  },
+  "scar-919c39f23297": {
+    "category": "regression",
+    "component": "exp-test-guardrail-1796558230",
+    "first_seen": "2026-12-06T12:52:18.235Z",
+    "instinct_id": "inst_9eae1d15ad33"
+  },
+  "scar-965bb238f08a": {
+    "category": "regression",
+    "component": "credentials.json",
+    "first_seen": "2026-12-05T19:02:33.063Z",
+    "instinct_id": "inst_dc194d3948f0"
+  },
+  "scar-a02b303ec768": {
+    "category": "regression",
+    "component": "exp-test-guardrail-1796562478",
+    "first_seen": "2026-12-06T13:11:47.222Z",
+    "instinct_id": "inst_ea8a2cc835e4"
+  },
+  "scar-a881ed926d87": {
+    "category": "regression",
+    "component": ".env.local",
+    "first_seen": "2026-12-05T19:02:33.013Z",
+    "instinct_id": "inst_4dde7e36e8dd"
+  },
+  "scar-ba7605a5a212": {
+    "category": "regression",
+    "component": ".env",
+    "first_seen": "2026-12-05T19:02:32.998Z",
+    "instinct_id": "inst_644d51376655"
+  },
+  "scar-bfc83008d1d3": {
+    "category": "regression",
+    "component": "secrets.yaml",
+    "first_seen": "2026-12-05T19:02:33.043Z",
+    "instinct_id": "inst_a816fc3c0a7e"
+  },
+  "scar-c4d73a4dbbdd": {
+    "category": "regression",
+    "component": "exp-test-guardrail-1796562060",
+    "first_seen": "2026-12-06T13:01:43.558Z",
+    "instinct_id": "inst_55ad71a583dc"
+  },
+  "scar-ce4c39e4a58f": {
+    "category": "regression",
+    "component": "secrets.yaml",
+    "first_seen": "2026-12-06T12:52:18.434Z",
+    "instinct_id": "inst_a816fc3c0a7e"
+  },
+  "scar-d4fb20115f74": {
+    "category": "regression",
+    "component": "exp-test-guardrail-1796499505",
+    "first_seen": "2026-12-05T20:02:41.452Z",
+    "instinct_id": "inst_1155dc2a35a1"
+  },
+  "scar-d61010c8215d": {
+    "category": "regression",
+    "component": ".env",
+    "first_seen": "2026-12-06T12:52:18.363Z",
+    "instinct_id": "inst_644d51376655"
+  },
+  "scar-d93207253a5b": {
+    "category": "regression",
+    "component": "package-lock.json",
+    "first_seen": "2026-12-06T12:52:18.407Z",
+    "instinct_id": "inst_a8bb2737db80"
+  },
+  "scar-dfb3fa569ddc": {
+    "category": "regression",
+    "component": "credentials.json",
+    "first_seen": "2026-12-06T12:52:18.452Z",
+    "instinct_id": "inst_dc194d3948f0"
+  },
+  "scar-e7f2f3fce352": {
+    "category": "regression",
+    "component": "exp-test-guardrail-1796558916",
+    "first_seen": "2026-12-06T12:52:18.311Z",
+    "instinct_id": "inst_0635e474441b"
+  },
+  "scar-f357f9a4b596": {
+    "category": "regression",
+    "component": "exp-test-guardrail-1796476028",
+    "first_seen": "2026-12-05T19:02:32.966Z",
+    "instinct_id": "inst_131c433d8872"
+  },
+  "scar-fc43854c461a": {
+    "category": "regression",
+    "component": "exp-test-guardrail-1796471016",
+    "first_seen": "2026-12-05T19:02:32.952Z",
+    "instinct_id": "inst_0dcca5e9d612"
+  }
+}

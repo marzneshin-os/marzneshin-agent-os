@@ -1,0 +1,64 @@
+{
+  "completed_at": "2026-12-06T17:00:21.664Z",
+  "cycle_id": "cyc-db6ddb637c",
+  "digest_notification": {
+    "date": "2026-12-06",
+    "digest_hash": "96b84f653a36d281",
+    "reason": "already sent identical digest for this date",
+    "sent": false,
+    "skipped_duplicate": true
+  },
+  "dry_run": false,
+  "evolution": {
+    "daily_ledger": {
+      "day": "2026-12-06",
+      "proposal_ids": [],
+      "prs_created": 0,
+      "updated_at": "2026-12-06T17:00:19.672Z",
+      "usd_spent": 0.0
+    },
+    "held_by_deadman": false,
+    "proposals_created": 0,
+    "skipped_count": 0
+  },
+  "halted_fail_closed": false,
+  "ok": true,
+  "oob_notified": true,
+  "preflight": {
+    "deadman_level": 0,
+    "deadman_name": "normal",
+    "killswitch_allows_l2": true,
+    "killswitch_verdict": "running",
+    "pacemaker": {
+      "active_entries": 0,
+      "k5_findings": [],
+      "killed": false,
+      "reconciled": true,
+      "reconciled_at": "2026-12-06T16:59:03.361Z",
+      "sources": [
+        "K1:state/KILL",
+        "K2:env/KILL_SWITCH",
+        "K5:auto"
+      ],
+      "verdict": "running"
+    }
+  },
+  "recon": {
+    "accepted_count": 0,
+    "blocked_injection_count": 0,
+    "duplicate_count": 21,
+    "high_value_count": 0,
+    "raw_count": 52
+  },
+  "schema_version": "1.0.0",
+  "self_healer": {
+    "new_failures": 1,
+    "scars_generated": [
+      "scar-60d282f6c9e2"
+    ],
+    "total_observed": 29,
+    "zombie_leases_detected": 0
+  },
+  "started_at": "2026-12-06T16:59:03.108Z",
+  "world": "prod"
+}

@@ -12,6 +12,7 @@ Monitors local workspace and remote origin continuously:
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import os
 import re
@@ -65,14 +66,18 @@ _TRANSIENT_PREFIXES = (
     "state/events/",
     ".k3_doctor_probe",
 )
+_TRANSIENT_GLOBS = (
+    "state/a2a/inbox/orchestrator/autonomy_review_test-*.json",
+)
 _DERIVED_STATE_EXACT = frozenset(
     {
         "state/STATE.json",
         "state/KILL",
         "state/KILL.heartbeat.json",
+        "state/intel/seen_hashes.json",
     }
 )
-_DERIVED_STATE_PREFIXES = ("state/events/",)
+_DERIVED_STATE_PREFIXES = ("state/events/", "state/intel/digests/")
 _WATCH_EXCLUDE_DIRS = {
     ".git",
     "node_modules",
@@ -202,7 +207,21 @@ def is_transient_path(path: str) -> bool:
                 return True
         elif normalized == prefix:
             return True
+    for pattern in _TRANSIENT_GLOBS:
+        if fnmatch.fnmatch(normalized, pattern):
+            return True
     return False
+
+
+def _is_wsl_drvfs(root: Path = PROJECT_ROOT) -> bool:
+    """Return True when running on Linux/WSL against a Windows /mnt/<drive> 9P mount."""
+    if os.name == "nt":
+        return False
+    try:
+        resolved = str(Path(root).resolve())
+    except OSError:
+        resolved = str(root)
+    return bool(re.match(r"^/mnt/[a-zA-Z](/|$)", resolved))
 
 
 def is_derived_state_path(path: str) -> bool:
@@ -272,9 +291,15 @@ def parse_porcelain_z(output: str) -> list[tuple[str, str]]:
     return entries
 
 
-def classify_working_tree(root: Path = PROJECT_ROOT) -> tuple[list[tuple[str, str]], list[str]]:
+def classify_working_tree(
+    root: Path = PROJECT_ROOT,
+    untracked_mode: str = "all",
+) -> tuple[list[tuple[str, str]], list[str]]:
     """Return (syncable_entries, sensitive_paths) from git status."""
-    raw = git(["status", "--porcelain=v1", "-z", "--untracked-files=all"], root=root).stdout
+    raw = git(
+        ["--no-optional-locks", "status", "--porcelain=v1", "-z", f"--untracked-files={untracked_mode}"],
+        root=root,
+    ).stdout
     entries = parse_porcelain_z(raw)
     syncable: list[tuple[str, str]] = []
     sensitive: list[str] = []
@@ -309,6 +334,67 @@ def ahead_behind(local_ref: str, remote_ref: str, root: Path = PROJECT_ROOT) -> 
     if len(parts) != 2:
         return (0, 0)
     return int(parts[0]), int(parts[1])
+
+
+def list_unpushed_commits(
+    remote_ref: str,
+    head_ref: str = "HEAD",
+    root: Path = PROJECT_ROOT,
+) -> tuple[list[str], list[str]]:
+    """Classify commits ahead of remote_ref via `git cherry`.
+
+    Returns (unique_local_shas, equivalent_shas):
+    - unique_local_shas ('+'): commits not patch-equivalent to anything in remote_ref
+    - equivalent_shas ('-'): commits patch-equivalent to commits already in remote_ref
+    """
+    res = git(["cherry", remote_ref, head_ref], root=root, check=False)
+    if res.returncode != 0:
+        return ([], [])
+    unique: list[str] = []
+    equivalent: list[str] = []
+    for raw_line in res.stdout.splitlines():
+        line = raw_line.strip()
+        if line.startswith("+ "):
+            unique.append(line[2:].strip())
+        elif line.startswith("- "):
+            equivalent.append(line[2:].strip())
+    return unique, equivalent
+
+
+def _local_commit_paths_match_remote(remote_ref: str, root: Path = PROJECT_ROOT) -> bool:
+    """Return True if every path modified in merge_base..HEAD has the exact same blob/absence in remote_ref.
+
+    Handles multi-commit local sequences that were squash-merged into remote_ref.
+    """
+    mb_res = git(["merge-base", "HEAD", remote_ref], root=root, check=False)
+    if mb_res.returncode != 0 or not mb_res.stdout.strip():
+        return False
+    merge_base = mb_res.stdout.strip()
+    diff_res = git(["diff", "--name-only", "-z", merge_base, "HEAD"], root=root, check=False)
+    if diff_res.returncode != 0:
+        return False
+    paths = [p for p in diff_res.stdout.split("\0") if p]
+    if not paths:
+        return False
+    for rel_path in paths:
+        head_blob = rev_parse_optional(f"HEAD:{rel_path}", root=root)
+        remote_blob = rev_parse_optional(f"{remote_ref}:{rel_path}", root=root)
+        if head_blob != remote_blob:
+            return False
+    return True
+
+
+def _commit_range_sensitive_paths(remote_ref: str, root: Path = PROJECT_ROOT) -> list[str]:
+    """Return any sensitive paths touched in merge_base(HEAD, remote_ref)..HEAD."""
+    mb_res = git(["merge-base", "HEAD", remote_ref], root=root, check=False)
+    if mb_res.returncode != 0 or not mb_res.stdout.strip():
+        return []
+    merge_base = mb_res.stdout.strip()
+    diff_res = git(["diff", "--name-only", "-z", merge_base, "HEAD"], root=root, check=False)
+    if diff_res.returncode != 0:
+        return []
+    paths = [p for p in diff_res.stdout.split("\0") if p]
+    return sorted({p for p in paths if is_sensitive_path(p)})
 
 
 def run_two_key_gate(root: Path = PROJECT_ROOT) -> tuple[bool, str]:
@@ -467,7 +553,7 @@ def inbound_sync(
     """Pull incoming commits from remote/base_branch safely without losing local work."""
     validate_remote(remote)
     require_running(root, "before inbound fetch")
-    git(["fetch", remote, "--quiet"], root=root)
+    git(["fetch", remote, "--prune", "--quiet"], root=root)
 
     remote_ref = f"{remote}/{base_branch}"
     remote_sha = rev_parse_optional(remote_ref, root=root)
@@ -482,15 +568,28 @@ def inbound_sync(
     if behind == 0:
         return {"action": "up_to_date", "ahead": ahead, "behind": 0}
 
+    reconcile_equivalent = False
+    equivalent_commits = 0
     if ahead > 0:
-        return {
-            "action": "diverged_skip",
-            "ahead": ahead,
-            "behind": behind,
-            "remote_sha": remote_sha,
-            "conflict_detected": False,
-            "detail": f"Branch {base_branch} diverged (ahead {ahead}, behind {behind}); skipping automatic rebase to protect local commits",
-        }
+        unique_local, equivalent_local = list_unpushed_commits(remote_ref, "HEAD", root=root)
+        patch_equiv = (not unique_local and bool(equivalent_local)) or _local_commit_paths_match_remote(
+            remote_ref, root=root
+        )
+        if not patch_equiv:
+            return {
+                "action": "diverged_skip",
+                "ahead": ahead,
+                "behind": behind,
+                "unique_local_commits": len(unique_local),
+                "remote_sha": remote_sha,
+                "conflict_detected": False,
+                "detail": (
+                    f"Branch {base_branch} diverged (ahead {ahead}, behind {behind}, "
+                    f"unique_local={len(unique_local)}); skipping automatic rebase to protect local commits"
+                ),
+            }
+        reconcile_equivalent = True
+        equivalent_commits = len(equivalent_local) or ahead
 
     prior = read_status(Path(root) / "state" / "SYNC_STATUS.json")
     prior_inbound = prior.get("inbound") if isinstance(prior.get("inbound"), dict) else {}
@@ -507,7 +606,15 @@ def inbound_sync(
         }
 
     if dry_run:
-        return {"action": "dry_run_pull", "ahead": ahead, "behind": behind, "remote_sha": remote_sha}
+        dry_res: dict = {
+            "action": "dry_run_reconcile_equivalent" if reconcile_equivalent else "dry_run_pull",
+            "ahead": ahead,
+            "behind": behind,
+            "remote_sha": remote_sha,
+        }
+        if reconcile_equivalent:
+            dry_res["equivalent_commits"] = equivalent_commits
+        return dry_res
 
     syncable, sensitive = classify_working_tree(root)
     if sensitive:
@@ -534,8 +641,10 @@ def inbound_sync(
 
     # Pass 1: inspect all candidate untracked files while `.gitattributes` remains
     # on disk so `git hash-object` applies line-ending/text filters consistently.
+    # Also handle untracked derived-state files (e.g. daily intel digests / events)
+    # that collide with incoming remote_ref commits (remote wins, with full rollback).
     matched_identical_untracked: list[tuple[Path, bytes, str]] = []
-    for status, rel_path in syncable:
+    for status, rel_path in all_entries:
         if status != "??":
             continue
         remote_blob = rev_parse_optional(f"{remote_ref}:{rel_path}", root=root)
@@ -543,6 +652,9 @@ def inbound_sync(
             continue
         local_path = Path(root) / rel_path
         if not local_path.is_file() or local_path.is_symlink():
+            continue
+        if is_derived_state_path(rel_path):
+            matched_identical_untracked.append((local_path, local_path.read_bytes(), rel_path))
             continue
         local_blob_res = git(["hash-object", "--", rel_path], root=root, check=False)
         if local_blob_res.returncode == 0 and local_blob_res.stdout.strip() == remote_blob:
@@ -562,7 +674,10 @@ def inbound_sync(
             local_path.unlink()
             removed_identical_untracked.append((local_path, content, rel_path))
 
-        pull_res = git(["merge", "--ff-only", remote_ref], root=root, check=False)
+        if reconcile_equivalent:
+            pull_res = git(["reset", "--merge", remote_ref], root=root, check=False)
+        else:
+            pull_res = git(["merge", "--ff-only", remote_ref], root=root, check=False)
         if pull_res.returncode != 0:
             _restore_untracked()
             if stashed:
@@ -629,6 +744,8 @@ def inbound_sync(
         result["state_rebuild"] = state_rebuild_actions
     if cleaned_identical:
         result["cleaned_identical_files"] = cleaned_identical
+    if reconcile_equivalent:
+        result["reconciled_equivalent_commits"] = equivalent_commits
     return result
 
 
@@ -673,21 +790,35 @@ def create_shadow_commit(
         return tree_sha, commit_sha
 
 
+def _github_repo_slug(remote: str, root: Path = PROJECT_ROOT) -> str | None:
+    """Extract `owner/repo` from a GitHub remote URL so `gh` skips slow local git scans."""
+    res = git(["remote", "get-url", remote], root=root, check=False)
+    if res.returncode != 0:
+        return None
+    url = res.stdout.strip()
+    match = re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?$", url)
+    return match.group(1) if match else None
+
+
 def ensure_auto_merge_pr(
     shadow_branch: str,
     base_branch: str,
     title: str,
     body: str,
     root: Path = PROJECT_ROOT,
+    remote: str = "origin",
 ) -> dict:
     """Create or update a PR for shadow_branch -> base_branch and enable auto-merge via gh CLI."""
     if not shutil.which("gh"):
         return {"pr_status": "skipped", "reason": "gh CLI not installed"}
 
+    repo_slug = _github_repo_slug(remote, root=root)
+    repo_args = ["--repo", repo_slug] if repo_slug else []
+
     view = run_cmd(
-        ["gh", "pr", "view", shadow_branch, "--json", "url,number,state"],
+        ["gh", "pr", "view", shadow_branch, *repo_args, "--json", "url,number,state"],
         cwd=root,
-        timeout=60,
+        timeout=120,
         check=False,
     )
     pr_url = ""
@@ -703,13 +834,14 @@ def ensure_auto_merge_pr(
         create = run_cmd(
             [
                 "gh", "pr", "create",
+                *repo_args,
                 "--head", shadow_branch,
                 "--base", base_branch,
                 "--title", title,
                 "--body", body,
             ],
             cwd=root,
-            timeout=60,
+            timeout=120,
             check=False,
         )
         if create.returncode != 0:
@@ -717,9 +849,9 @@ def ensure_auto_merge_pr(
         pr_url = create.stdout.strip()
 
     merge = run_cmd(
-        ["gh", "pr", "merge", shadow_branch, "--auto", "--squash", "--delete-branch"],
+        ["gh", "pr", "merge", shadow_branch, *repo_args, "--auto", "--squash", "--delete-branch"],
         cwd=root,
-        timeout=60,
+        timeout=120,
         check=False,
     )
     auto_merge_enabled = merge.returncode == 0
@@ -749,11 +881,25 @@ def outbound_sync(
     syncable, sensitive = classify_working_tree(root)
     if sensitive:
         raise SyncFabricError(f"refusing outbound sync; sensitive paths detected: {', '.join(sensitive)}")
-    if not syncable:
+
+    remote_base_ref = f"{remote}/{base_branch}"
+    unique_local: list[str] = []
+    if rev_parse_optional(remote_base_ref, root=root):
+        ahead, _ = ahead_behind("HEAD", remote_base_ref, root=root)
+        if ahead > 0:
+            unique_local, _ = list_unpushed_commits(remote_base_ref, "HEAD", root=root)
+            if unique_local:
+                commit_sensitive = _commit_range_sensitive_paths(remote_base_ref, root=root)
+                if commit_sensitive:
+                    raise SyncFabricError(
+                        f"refusing outbound sync; sensitive paths in unpushed commits: {', '.join(commit_sensitive)}"
+                    )
+
+    if not syncable and not unique_local:
         return {"action": "clean", "files": 0}
 
     readme_report: dict | None = None
-    if auto_sync_readme and not dry_run:
+    if auto_sync_readme and not dry_run and syncable:
         readme_report = _sync_readme_if_managed(root, [p for _, p in syncable])
         if readme_report.get("updated"):
             # Re-classify so the freshly updated README.md is included in the shadow snapshot.
@@ -763,11 +909,14 @@ def outbound_sync(
 
     shadow_branch = build_shadow_branch(branch_prefix, base_branch)
     if dry_run:
-        return {
+        dry_out: dict = {
             "action": "dry_run_push",
             "shadow_branch": shadow_branch,
             "files": len(syncable),
         }
+        if unique_local:
+            dry_out["unpushed_commits"] = len(unique_local)
+        return dry_out
 
     if not skip_verify:
         passed, detail = run_two_key_gate(root)
@@ -775,17 +924,28 @@ def outbound_sync(
             return {"action": "verification_failed", "detail": detail, "files": len(syncable)}
 
     require_running(root, "before outbound push")
-    git(["fetch", remote, "--quiet"], root=root)
+    git(["fetch", remote, "--prune", "--quiet"], root=root)
 
-    parent_sha = rev_parse_optional("HEAD", root=root)
-    if not parent_sha:
+    head_sha = rev_parse_optional("HEAD", root=root)
+    if not head_sha:
         raise SyncFabricError("cannot resolve HEAD commit")
 
-    remote_shadow_ref = f"{remote}/{shadow_branch}"
+    remote_base_sha = rev_parse_optional(remote_base_ref, root=root)
+    if unique_local:
+        parent_sha = head_sha
+    else:
+        parent_sha = remote_base_sha or head_sha
+
+    remote_shadow_ref = f"refs/remotes/{remote}/{shadow_branch}"
+    expected_remote_oid = rev_parse_optional(remote_shadow_ref, root=root) or ""
     existing_remote_tree = rev_parse_optional(f"{remote_shadow_ref}^{{tree}}", root=root)
 
-    msg = f"chore(autosync): verified snapshot ({len(syncable)} file(s)) at {utc_now()}"
-    tree_sha, commit_sha = create_shadow_commit(root, parent_sha, syncable, msg)
+    if syncable:
+        msg = f"chore(autosync): verified snapshot ({len(syncable)} file(s)) at {utc_now()}"
+        tree_sha, commit_sha = create_shadow_commit(root, parent_sha, syncable, msg)
+    else:
+        commit_sha = head_sha
+        tree_sha = rev_parse_optional(f"{commit_sha}^{{tree}}", root=root) or ""
 
     if existing_remote_tree and existing_remote_tree == tree_sha:
         out = {
@@ -794,13 +954,26 @@ def outbound_sync(
             "tree_sha": tree_sha,
             "files": len(syncable),
         }
+        if unique_local:
+            out["unpushed_commits"] = len(unique_local)
         if readme_report is not None:
             out["readme_governance"] = readme_report
+        if mode == "pr":
+            pr_title = f"chore(autosync): verified workspace sync ({shadow_branch})"
+            pr_body = (
+                "Automated verified snapshot created by **Marzneshin Sync Fabric v3 (Zero-Touch Automation)**.\n\n"
+                f"- Shadow branch: `{shadow_branch}`\n"
+                f"- Base branch: `{base_branch}`\n"
+                f"- Files included: `{len(syncable)}`\n"
+                f"- Local Two-Key Gate: `{'SKIPPED' if skip_verify else 'APPROVED'}`\n"
+            )
+            out["pr"] = ensure_auto_merge_pr(shadow_branch, base_branch, pr_title, pr_body, root=root, remote=remote)
         return out
 
     require_running(root, "immediately before git push")
+    lease_arg = f"--force-with-lease=refs/heads/{shadow_branch}:{expected_remote_oid}"
     git(
-        ["push", "--no-verify", "--force-with-lease", remote, f"{commit_sha}:refs/heads/{shadow_branch}"],
+        ["push", "--no-verify", lease_arg, remote, f"{commit_sha}:refs/heads/{shadow_branch}"],
         root=root,
         timeout=180,
     )
@@ -812,6 +985,8 @@ def outbound_sync(
         "tree_sha": tree_sha,
         "files": len(syncable),
     }
+    if unique_local:
+        result["unpushed_commits"] = len(unique_local)
     if readme_report is not None:
         result["readme_governance"] = readme_report
 
@@ -834,7 +1009,7 @@ def outbound_sync(
             f"- Local Two-Key Gate: `{'SKIPPED' if skip_verify else 'APPROVED'}`\n"
             f"{readme_lines}"
         )
-        result["pr"] = ensure_auto_merge_pr(shadow_branch, base_branch, pr_title, pr_body, root=root)
+        result["pr"] = ensure_auto_merge_pr(shadow_branch, base_branch, pr_title, pr_body, root=root, remote=remote)
 
     return result
 
@@ -891,8 +1066,9 @@ def run_cycle(
 
 
 def workspace_fingerprint(root: Path = PROJECT_ROOT) -> dict[str, float]:
-    """Fast workspace fingerprint backed by git status (respects .gitignore, near-zero CPU)."""
-    syncable, _ = classify_working_tree(root)
+    """Fast workspace fingerprint backed by git status (respects .gitignore, low CPU on WSL /mnt/*)."""
+    untracked_mode = "normal" if _is_wsl_drvfs(root) else "all"
+    syncable, _ = classify_working_tree(root, untracked_mode=untracked_mode)
     snapshot: dict[str, float] = {}
     for status, rel_path in syncable:
         fpath = Path(root) / rel_path
@@ -900,19 +1076,31 @@ def workspace_fingerprint(root: Path = PROJECT_ROOT) -> dict[str, float]:
             snapshot[f"{status}:{rel_path}"] = fpath.stat().st_mtime
         except OSError:
             snapshot[f"{status}:{rel_path}"] = -1.0
+    head_sha = rev_parse_optional("HEAD", root=root)
+    if head_sha:
+        snapshot[f"HEAD:{head_sha}"] = 0.0
     return snapshot
 
 
 def watch_loop(args: argparse.Namespace) -> int:
+    effective_poll = args.poll_interval
+    if _is_wsl_drvfs(PROJECT_ROOT) and effective_poll < 15:
+        effective_poll = 15
     log("=" * 60)
     log("  MARZNESHIN SYNC FABRIC v3 — ZERO-TOUCH BIDIRECTIONAL DAEMON")
     log("=" * 60)
-    log(f"Remote={args.remote} Base={args.base} Mode={args.mode} Interval={args.interval}s Debounce={args.debounce}s")
+    log(
+        f"Remote={args.remote} Base={args.base} Mode={args.mode} "
+        f"Interval={args.interval}s Debounce={args.debounce}s Poll={effective_poll}s"
+    )
 
     last_snap = workspace_fingerprint(PROJECT_ROOT)
-    pending_since: float | None = _CLOCK.now().timestamp() if last_snap else None
+    has_dirty = any(not k.startswith("HEAD:") for k in last_snap)
+    remote_base_ref = f"{args.remote}/{args.base}"
+    initial_ahead = ahead_behind("HEAD", remote_base_ref, root=PROJECT_ROOT)[0] if rev_parse_optional(remote_base_ref, root=PROJECT_ROOT) else 0
+    pending_since: float | None = _CLOCK.now().timestamp() if (has_dirty or initial_ahead > 0) else None
     if pending_since is not None:
-        log(f"Initial dirty workspace detected ({len(last_snap)} file(s)) — scheduling startup outbound sweep...")
+        log(f"Initial pending sync detected (dirty={sum(1 for k in last_snap if not k.startswith('HEAD:'))}, ahead={initial_ahead}) — scheduling startup outbound sweep...")
     last_inbound = 0.0
     consecutive_failures = 0
     backoff_until = 0.0
@@ -926,7 +1114,7 @@ def watch_loop(args: argparse.Namespace) -> int:
                 return 0
             if verdict == PAUSED:
                 write_status({"version": "3.0", "daemon": "paused_by_killswitch", "timestamp": utc_now()})
-                _CLOCK.sleep(args.poll_interval)
+                _CLOCK.sleep(effective_poll)
                 continue
 
             now = _CLOCK.now().timestamp()
@@ -987,7 +1175,7 @@ def watch_loop(args: argparse.Namespace) -> int:
                     log(f"Outbound failure #{consecutive_failures}; backing off {wait_s}s")
                 log(f"Outbound sync: {json.dumps(res.get('outbound') or res.get('error'))}")
 
-            _CLOCK.sleep(args.poll_interval)
+            _CLOCK.sleep(effective_poll)
     except KeyboardInterrupt:
         log("Sync Fabric received SIGINT — shutting down cleanly.")
         write_status({"version": "3.0", "daemon": "stopped", "timestamp": utc_now()})
