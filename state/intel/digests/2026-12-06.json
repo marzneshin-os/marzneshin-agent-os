@@ -1,7 +1,11 @@
 {
   "date": "2026-12-06",
   "dry_run": false,
+<<<<<<< Updated upstream
   "generated_at": "2026-12-06T17:22:58.941Z",
+=======
+  "generated_at": "2026-12-06T17:34:08.418Z",
+>>>>>>> Stashed changes
   "items": [],
   "schema_version": "1.0.0",
   "stats": {
