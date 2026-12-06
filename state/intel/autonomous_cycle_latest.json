@@ -1,11 +1,6 @@
 {
-<<<<<<< Updated upstream
-  "completed_at": "2026-12-06T17:22:59.398Z",
-  "cycle_id": "cyc-7f267c89a2",
-=======
-  "completed_at": "2026-12-06T17:34:08.921Z",
-  "cycle_id": "cyc-f5bdf034e6",
->>>>>>> Stashed changes
+  "completed_at": "2026-12-06T20:06:30.223Z",
+  "cycle_id": "cyc-61cff7e16c",
   "digest_notification": {
     "date": "2026-12-06",
     "digest_hash": "96b84f653a36d281",
@@ -19,11 +14,7 @@
       "day": "2026-12-06",
       "proposal_ids": [],
       "prs_created": 0,
-<<<<<<< Updated upstream
-      "updated_at": "2026-12-06T17:22:59.234Z",
-=======
-      "updated_at": "2026-12-06T17:34:08.782Z",
->>>>>>> Stashed changes
+      "updated_at": "2026-12-06T20:06:30.220Z",
       "usd_spent": 0.0
     },
     "held_by_deadman": false,
@@ -43,11 +34,7 @@
       "k5_findings": [],
       "killed": false,
       "reconciled": true,
-<<<<<<< Updated upstream
-      "reconciled_at": "2026-12-06T17:21:56.552Z",
-=======
-      "reconciled_at": "2026-12-06T17:33:00.065Z",
->>>>>>> Stashed changes
+      "reconciled_at": "2026-12-06T20:05:50.797Z",
       "sources": [
         "K1:state/KILL",
         "K2:env/KILL_SWITCH",
@@ -59,21 +46,17 @@
   "recon": {
     "accepted_count": 0,
     "blocked_injection_count": 0,
-    "duplicate_count": 13,
+    "duplicate_count": 21,
     "high_value_count": 0,
-    "raw_count": 34
+    "raw_count": 52
   },
   "schema_version": "1.0.0",
   "self_healer": {
     "new_failures": 0,
     "scars_generated": [],
-    "total_observed": 29,
+    "total_observed": 32,
     "zombie_leases_detected": 0
   },
-<<<<<<< Updated upstream
-  "started_at": "2026-12-06T17:21:56.281Z",
-=======
-  "started_at": "2026-12-06T17:32:59.549Z",
->>>>>>> Stashed changes
+  "started_at": "2026-12-06T20:05:50.761Z",
   "world": "prod"
 }

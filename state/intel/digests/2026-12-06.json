@@ -1,18 +1,14 @@
 {
   "date": "2026-12-06",
   "dry_run": false,
-<<<<<<< Updated upstream
-  "generated_at": "2026-12-06T17:22:58.941Z",
-=======
-  "generated_at": "2026-12-06T17:34:08.418Z",
->>>>>>> Stashed changes
+  "generated_at": "2026-12-06T20:06:30.202Z",
   "items": [],
   "schema_version": "1.0.0",
   "stats": {
     "accepted_count": 0,
     "blocked_injection_count": 0,
-    "duplicate_count": 13,
+    "duplicate_count": 21,
     "high_value_count": 0,
-    "raw_count": 34
+    "raw_count": 52
   }
 }

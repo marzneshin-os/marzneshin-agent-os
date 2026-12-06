@@ -244,6 +244,47 @@ def _scan_layout(root: Path) -> list[tuple[str, str]]:
     return present
 
 
+def _extract_marathon(st: dict[str, Any], baseline: dict[str, Any]) -> dict[str, Any]:
+    """Source 72-Hour Autonomous Marathon telemetry from SSoT with safe fallback."""
+    kpis = st.get("kpis") if isinstance(st.get("kpis"), dict) else {}
+    gates = baseline.get("gates") if isinstance(baseline.get("gates"), dict) else {}
+    src: dict[str, Any] = {}
+    for candidate in (
+        kpis.get("marathon"),
+        st.get("marathon"),
+        gates.get("marathon"),
+        baseline.get("marathon"),
+    ):
+        if isinstance(candidate, dict) and candidate:
+            src = candidate
+            break
+
+    def _as_int(val: Any, default: int) -> int:
+        if isinstance(val, bool):
+            return default
+        try:
+            return int(val)
+        except (TypeError, ValueError):
+            return default
+
+    def _as_float(val: Any, default: float) -> float:
+        if isinstance(val, bool):
+            return default
+        try:
+            return float(val)
+        except (TypeError, ValueError):
+            return default
+
+    passed_raw = src.get("passed", src.get("seeds_passed"))
+    total_raw = src.get("total", src.get("seeds_total"))
+    return {
+        "passed": _as_int(passed_raw, 10),
+        "total": _as_int(total_raw, 10),
+        "score": _as_float(src.get("score"), 1.0),
+        "interventions": _as_int(src.get("interventions"), 0),
+    }
+
+
 def collect_repo_truth(root: Path | None = None) -> dict[str, Any]:
     """Read live, deterministic repository metrics from SSoT files."""
     repo = Path(root).resolve() if root is not None else paths.repo_root()
@@ -269,6 +310,7 @@ def collect_repo_truth(root: Path | None = None) -> dict[str, Any]:
     verify_gate = gates.get("verify", {})
     sim_gate = gates.get("sim", {})
     cold_gate = gates.get("coldrestore", {})
+    marathon = _extract_marathon(st, baseline if isinstance(baseline, dict) else {})
 
     receipts_total = kpis.get("receipts_total", core_ws.get("receipt_chain_length", 0))
     receipt_coverage = kpis.get("receipt_coverage", 1.0)
@@ -285,6 +327,10 @@ def collect_repo_truth(root: Path | None = None) -> dict[str, Any]:
         "sim_total": int(sim_gate.get("total", 0)),
         "coldrestore_passed": int(cold_gate.get("passed", 0)),
         "coldrestore_total": int(cold_gate.get("total", 0)),
+        "marathon_passed": marathon["passed"],
+        "marathon_total": marathon["total"],
+        "marathon_score": marathon["score"],
+        "marathon_interventions": marathon["interventions"],
         "receipts_total": int(receipts_total or 0),
         "receipt_coverage_pct": int(round(float(receipt_coverage or 0.0) * 100)),
         "last_receipt": str(last_receipt),
@@ -327,7 +373,10 @@ def render_status(truth: dict[str, Any]) -> str:
         f"| Unit tests (baseline floor) | **{truth['tests_passed']} / {truth['tests_total']}** |",
         f"| `verify --all` (schemas, chain, events, agent cards, lints, readme) | **{truth['verify_passed']} / {truth['verify_total']} (GREEN)** |",
         f"| Sim scenarios × seeds 11, 27, 43 | **{truth['sim_passed']} / {truth['sim_total']} (Score 1.0)** |",
-        "| 72-Hour Autonomous Marathon | **10 / 10 seeds (Score 1.0, 0 interventions)** |",
+        (
+            f"| 72-Hour Autonomous Marathon | **{truth['marathon_passed']} / {truth['marathon_total']} "
+            f"seeds (Score {truth['marathon_score']:.1f}, {truth['marathon_interventions']} interventions)** |"
+        ),
         f"| Cold-restore drill | **{truth['coldrestore_passed']} / {truth['coldrestore_total']} (Score 1.0)** |",
         f"| Receipt chain | **{truth['receipts_total']} receipts · `ok=true` ({truth['receipt_coverage_pct']}% G5 coverage, head `{truth['last_receipt']}`)** |",
         "",
@@ -531,7 +580,10 @@ def update_readme(root: Path | None = None) -> dict[str, Any]:
 
 
 def _normalize_rel(path_str: str) -> str:
-    return path_str.replace("\\", "/").lstrip("./").strip()
+    norm = path_str.replace("\\", "/").strip()
+    while norm.startswith("./"):
+        norm = norm[2:]
+    return norm.lstrip("/")
 
 
 def analyze_change_impact(

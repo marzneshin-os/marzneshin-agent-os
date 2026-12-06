@@ -173,12 +173,50 @@ class TestReadmeSyncCore(unittest.TestCase):
         self.assertFalse(chk["ok"])
         self.assertTrue(any("DOES-NOT-EXIST.md" in b for b in chk["broken_links"]))
 
+    def test_marathon_sourced_from_ssot_with_safe_fallback(self) -> None:
+        # Default fallback when absent from STATE.json and HEALTH-BASELINE.json
+        truth_default = readme_sync.collect_repo_truth(self.tmp)
+        self.assertEqual(truth_default["marathon_passed"], 10)
+        self.assertEqual(truth_default["marathon_total"], 10)
+        self.assertEqual(truth_default["marathon_score"], 1.0)
+        self.assertEqual(truth_default["marathon_interventions"], 0)
+
+        # Sourced from HEALTH-BASELINE.json gates.marathon (even if STATE.json has empty dict)
+        st_path = self.tmp / "state" / "STATE.json"
+        st = json.loads(st_path.read_text(encoding="utf-8"))
+        st["kpis"]["marathon"] = {}
+        st_path.write_text(json.dumps(st), encoding="utf-8")
+        bl_path = self.tmp / "state" / "HEALTH-BASELINE.json"
+        bl = json.loads(bl_path.read_text(encoding="utf-8"))
+        bl["gates"]["marathon"] = {"passed": 12, "total": 12, "score": 1.0, "interventions": 0}
+        bl_path.write_text(json.dumps(bl), encoding="utf-8")
+        truth_bl = readme_sync.collect_repo_truth(self.tmp)
+        self.assertEqual(truth_bl["marathon_passed"], 12)
+        self.assertEqual(truth_bl["marathon_total"], 12)
+
+        # Sourced from STATE.json kpis.marathon (takes priority over baseline)
+        st["kpis"]["marathon"] = {"seeds_passed": 15, "seeds_total": 15, "score": 0.9, "interventions": 1}
+        st_path.write_text(json.dumps(st), encoding="utf-8")
+        truth_st = readme_sync.collect_repo_truth(self.tmp)
+        self.assertEqual(truth_st["marathon_passed"], 15)
+        self.assertEqual(truth_st["marathon_total"], 15)
+        self.assertEqual(truth_st["marathon_score"], 0.9)
+        self.assertEqual(truth_st["marathon_interventions"], 1)
+        rendered = readme_sync.render_status(truth_st)
+        self.assertIn("15 / 15 seeds (Score 0.9, 1 interventions)", rendered)
+
 
 class TestExecutiveImpactClassification(unittest.TestCase):
     def test_no_action_for_internal_test_change(self) -> None:
         rep = readme_sync.analyze_change_impact(["tests/test_a2a.py"])
         self.assertEqual(rep["verdict"], "NO_ACTION")
         self.assertFalse(rep["needs_executive_action"])
+
+    def test_workflow_dotfile_triggers_ci_pillar(self) -> None:
+        rep = readme_sync.analyze_change_impact([".github/workflows/validate.yml"])
+        self.assertEqual(rep["verdict"], "PARTIAL_EXECUTIVE_UPDATE")
+        self.assertIn("ci", rep["strategic_pillars"])
+        self.assertTrue(rep["needs_executive_action"])
 
     def test_auto_sync_only_for_baseline_change(self) -> None:
         rep = readme_sync.analyze_change_impact(["state/HEALTH-BASELINE.json"])

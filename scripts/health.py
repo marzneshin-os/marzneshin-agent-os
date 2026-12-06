@@ -17,6 +17,7 @@ it never reaches the caller's context. Details are opt-in via --verbose.
     health.py --verbose           add failure detail lines (still bounded)
     health.py --json              machine-readable, for CI or a receipt
     health.py --save-baseline     record today's green numbers as the floor
+    health.py --ratchet-baseline  upward-only floor ratchet (preserves coldrestore)
 
 --save-baseline never narrows the floor (ADR-009 D46): if the existing
 baseline tracks a gate this run did not execute (e.g. coldrestore), the save
@@ -60,10 +61,28 @@ BASELINE = REPO / "state" / "HEALTH-BASELINE.json"
 MAX_DETAIL = 8  # a bounded failure list: enough to act on, never a wall of log
 
 
+def resolve_python(repo: Path | None = None) -> str:
+    """Prefer the repository's local .venv interpreter when present, else sys.executable."""
+    root = repo if repo is not None else REPO
+    if os.name == "nt":
+        candidates = (
+            root / ".venv" / "Scripts" / "python.exe",
+        )
+    else:
+        candidates = (
+            root / ".venv" / "bin" / "python3",
+            root / ".venv" / "bin" / "python",
+        )
+    for cand in candidates:
+        if cand.is_file():
+            return str(cand)
+    return sys.executable
+
+
 def _run(args: list[str], timeout: int) -> tuple[int, str, str]:
     """Run a gate to completion, capturing everything. Never inherits stdout."""
     try:
-        proc = subprocess.run([sys.executable, *args], cwd=REPO, timeout=timeout,
+        proc = subprocess.run([resolve_python(REPO), *args], cwd=REPO, timeout=timeout,
                               capture_output=True, text=True)
         return proc.returncode, proc.stdout, proc.stderr
     except subprocess.TimeoutExpired:
@@ -150,6 +169,10 @@ class BaselineCoverageError(RuntimeError):
     """--save-baseline would narrow the floor (ADR-009 D46)."""
 
 
+class BaselineRatchetError(RuntimeError):
+    """--ratchet-baseline refused to update from a non-green or regressed run."""
+
+
 def missing_baseline_gates(executed: list[str], baseline: dict) -> list[str]:
     """Gates the existing floor tracks that this run did not execute.
 
@@ -199,6 +222,66 @@ def save_baseline(gates: list[dict], state_slice: str | None) -> None:
                         encoding="utf-8")
 
 
+def ratchet_baseline(gates: list[dict], state_slice: str | None) -> dict:
+    """Strictly fail-closed, upward-only baseline ratchet.
+
+    Never drops previously tracked gates (e.g. coldrestore). Only updates a
+    gate's passed/total when the run is fully green, has zero regressions, and
+    either the gate was not previously tracked or new.passed > old.passed.
+    Records per-gate `updated_at` timestamps on ratcheted entries.
+    """
+    if any(not g.get("ok") or g.get("broken") for g in gates):
+        raise BaselineRatchetError("cannot ratchet baseline from a non-green run")
+    existing = load_baseline()
+    regressions = find_regressions(gates, existing)
+    if regressions:
+        raise BaselineRatchetError(
+            f"cannot ratchet baseline with regressions: {'; '.join(regressions)}")
+
+    existing_gates = existing.get("gates") if isinstance(existing.get("gates"), dict) else {}
+    merged_gates: dict[str, dict] = {
+        name: dict(entry)
+        for name, entry in existing_gates.items()
+        if isinstance(entry, dict)
+    }
+
+    now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    ratcheted: list[str] = []
+    for g in gates:
+        name = g["gate"]
+        old = merged_gates.get(name)
+        old_val = old.get("passed") if isinstance(old, dict) else None
+        old_passed = (
+            old_val
+            if isinstance(old_val, int) and not isinstance(old_val, bool)
+            else None
+        )
+        if old_passed is None or g["passed"] > old_passed:
+            merged_gates[name] = {
+                "passed": g["passed"],
+                "total": g["total"],
+                "updated_at": now,
+            }
+            ratcheted.append(name)
+
+    if not ratcheted:
+        return {"updated": False, "ratcheted_gates": [], "gates": merged_gates}
+
+    BASELINE.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "note": existing.get("note")
+                or "Green floor for scripts/health.py. Regenerate with "
+                   "`health.py --save-baseline` or ratchet upward with "
+                   "`health.py --ratchet-baseline` only when the run is fully green.",
+        "saved_at": now,
+        "active_slice": state_slice or existing.get("active_slice"),
+        "gates": merged_gates,
+    }
+    BASELINE.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+                        encoding="utf-8")
+    return {"updated": True, "ratcheted_gates": ratcheted, "gates": merged_gates}
+
+
 def state_summary() -> dict:
     try:
         d = json.loads((REPO / "state" / "STATE.json").read_text(encoding="utf-8"))
@@ -224,8 +307,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--timeout", type=int, default=900, help="per-gate seconds")
     p.add_argument("--verbose", action="store_true", help="print bounded failure detail")
     p.add_argument("--json", action="store_true")
-    p.add_argument("--save-baseline", action="store_true",
-                   help="record this run as the green floor (green runs only)")
+    baseline_mode = p.add_mutually_exclusive_group()
+    baseline_mode.add_argument(
+        "--save-baseline", action="store_true",
+        help="record this run as the green floor (green runs only, full coverage)")
+    baseline_mode.add_argument(
+        "--ratchet-baseline", action="store_true",
+        help="ratchet executed gates upward only (preserves unexecuted tracked gates)")
     args = p.parse_args(argv)
 
     started = time.monotonic()
@@ -247,6 +335,8 @@ def main(argv: list[str] | None = None) -> int:
     elapsed = round(time.monotonic() - started, 1)
 
     save_refused = False
+    ratchet_refused = False
+    ratchet_res: dict = {"updated": False, "ratcheted_gates": []}
     if args.save_baseline:
         missing = missing_baseline_gates([g["gate"] for g in gates], baseline)
         if not green:
@@ -262,11 +352,21 @@ def main(argv: list[str] | None = None) -> int:
             save_refused = True
         else:
             save_baseline(gates, st.get("active_slice"))
+    elif args.ratchet_baseline:
+        if not green or broken:
+            print("health: refusing to ratchet baseline from a non-green run",
+                  file=sys.stderr)
+            ratchet_refused = True
+        else:
+            ratchet_res = ratchet_baseline(gates, st.get("active_slice"))
 
     if args.json:
         print(json.dumps({"ok": green, "elapsed_s": elapsed, "state": st,
                           "gates": gates, "regressions": regressions,
-                          "baseline_save_refused": save_refused},
+                          "baseline_save_refused": save_refused,
+                          "baseline_ratchet_refused": ratchet_refused,
+                          "baseline_ratcheted": ratchet_res["updated"],
+                          "ratcheted_gates": ratchet_res["ratcheted_gates"]},
                          indent=2, ensure_ascii=False))
     else:
         for g in gates:
@@ -278,6 +378,9 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"        - {d}")
         for r in regressions:
             print(f"[REGRESSION] {r}")
+        if ratchet_res["updated"]:
+            print("health: ratcheted baseline gates: "
+                  + ", ".join(ratchet_res["ratcheted_gates"]))
         print(f"health: {'GREEN' if green else 'RED'} | {st.get('phase', '?')} "
               f"{st.get('active_slice', '?')} | last receipt {st.get('last_receipt', '?')} "
               f"| {elapsed}s")
@@ -286,7 +389,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if broken:
         return 2
-    if save_refused:
+    if save_refused or ratchet_refused:
         return 1
     return 0 if green else 1
 

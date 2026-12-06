@@ -150,3 +150,10 @@
 {"ts": "2026-12-06T16:48:39.253296+00:00", "fast_path": true, "escalate": false, "confidence": 0.9427, "tokens_saved": 1200, "est_cost_saved_usd": 0.015}
 {"ts": "2026-12-06T16:54:32.001566+00:00", "fast_path": false, "escalate": true, "confidence": 0.5, "tokens_saved": 0, "est_cost_saved_usd": 0.0}
 {"ts": "2026-12-06T16:54:32.002785+00:00", "fast_path": true, "escalate": false, "confidence": 0.95, "tokens_saved": 1200, "est_cost_saved_usd": 0.015}
+{"ts": "2026-12-06T17:48:47.626295+00:00", "fast_path": true, "escalate": false, "confidence": 0.9427, "tokens_saved": 1200, "est_cost_saved_usd": 0.015}
+{"ts": "2026-12-06T17:52:28.325385+00:00", "fast_path": false, "escalate": true, "confidence": 0.5, "tokens_saved": 0, "est_cost_saved_usd": 0.0}
+{"ts": "2026-12-06T17:52:28.355201+00:00", "fast_path": true, "escalate": false, "confidence": 0.95, "tokens_saved": 1200, "est_cost_saved_usd": 0.015}
+{"ts": "2026-12-06T17:58:42.526117+00:00", "fast_path": true, "escalate": false, "confidence": 0.9427, "tokens_saved": 1200, "est_cost_saved_usd": 0.015}
+{"ts": "2026-12-06T18:02:02.294934+00:00", "fast_path": true, "escalate": false, "confidence": 0.9427, "tokens_saved": 1200, "est_cost_saved_usd": 0.015}
+{"ts": "2026-12-06T18:05:47.381841+00:00", "fast_path": false, "escalate": true, "confidence": 0.5, "tokens_saved": 0, "est_cost_saved_usd": 0.0}
+{"ts": "2026-12-06T18:05:47.412633+00:00", "fast_path": true, "escalate": false, "confidence": 0.95, "tokens_saved": 1200, "est_cost_saved_usd": 0.015}

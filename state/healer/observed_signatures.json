@@ -17,6 +17,12 @@
     "first_seen": "2026-12-05T19:02:32.918Z",
     "instinct_id": "inst_e10994dae979"
   },
+  "scar-16a590233a75": {
+    "category": "regression",
+    "component": "exp-test-guardrail-1796580097",
+    "first_seen": "2026-12-06T18:06:41.944Z",
+    "instinct_id": "inst_36ad0a04aed2"
+  },
   "scar-328c791f6dbc": {
     "category": "regression",
     "component": "exp-test-guardrail-1796496773",
@@ -82,6 +88,12 @@
     "component": "exp-test-guardrail-1796457907",
     "first_seen": "2026-12-05T19:02:32.941Z",
     "instinct_id": "inst_9aef65434348"
+  },
+  "scar-8f2a57e8896e": {
+    "category": "regression",
+    "component": "exp-test-guardrail-1796579305",
+    "first_seen": "2026-12-06T17:55:27.942Z",
+    "instinct_id": "inst_68c64b9d8775"
   },
   "scar-919c39f23297": {
     "category": "regression",
@@ -154,6 +166,12 @@
     "component": "credentials.json",
     "first_seen": "2026-12-06T12:52:18.452Z",
     "instinct_id": "inst_dc194d3948f0"
+  },
+  "scar-e04b4a9f722b": {
+    "category": "regression",
+    "component": "exp-test-guardrail-1796579901",
+    "first_seen": "2026-12-06T18:06:41.904Z",
+    "instinct_id": "inst_040a04c9e878"
   },
   "scar-e7f2f3fce352": {
     "category": "regression",

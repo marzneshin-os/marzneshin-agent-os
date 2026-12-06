@@ -1,10 +1,11 @@
-# readme-sync — Executive README Governance & Automated Sync Workflow
+# readme-sync — Executive README Governance, Baseline Ratchet & Automated Sync Workflow
 # Runs on push to main and manual dispatch:
-#   1. Deterministically synchronizes AUTO-marked README.md blocks from repo SSoT.
-#   2. Computes the Executive Change-Impact verdict for the latest commit/push.
-#   3. Opens or updates a clean PR (`chore(readme): sync README.md with repo truth`)
-#      whenever deterministic drift is detected, attaching any executive prose
-#      review recommendations for human/CEO sign-off.
+#   1. Runs `scripts/health.py --ratchet-baseline` (fail-closed, upward-only,
+#      preserves tracked gates such as `coldrestore`).
+#   2. Deterministically synchronizes AUTO-marked README.md blocks from repo SSoT.
+#   3. Computes the Executive Change-Impact verdict for the latest commit/push.
+#   4. Opens or updates a clean PR (`chore/readme-sync`) whenever either
+#      `state/HEALTH-BASELINE.json` or `README.md` changed, with auto-merge enabled.
 name: readme-sync
 
 on:
@@ -25,7 +26,7 @@ jobs:
     name: Executive README Sync & Impact Audit
     if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,11 +36,16 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Run deterministic README sync
+      - name: Install verification dependencies
+        run: pip install jsonschema pyyaml fastapi httpx langchain-core langchain-openai langgraph langgraph-checkpoint-sqlite "mcp<2"
+
+      - name: Ratchet health baseline and run deterministic README sync
         id: sync
         run: |
           python3 scripts/readme_sync.py --update
-          if git diff --quiet README.md; then
+          python3 scripts/health.py --ratchet-baseline
+          python3 scripts/readme_sync.py --update
+          if git diff --quiet README.md state/HEALTH-BASELINE.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -67,17 +73,18 @@ jobs:
           git config user.name "marzneshin-readme-bot[bot]"
           git config user.email "marzneshin-readme-bot@users.noreply.github.com"
           git checkout -B "$BRANCH"
-          git add README.md
-          git commit -m "chore(readme): sync managed README sections with repo SSoT [readme-reviewed]"
-          git push origin "$BRANCH" --force-with-lease
+          git add README.md state/HEALTH-BASELINE.json
+          git commit -m "chore(readme): ratchet health baseline and sync README.md with repo SSoT [readme-reviewed]"
+          REMOTE_SHA=$(git ls-remote --heads origin "$BRANCH" | awk '{print $1}')
+          git push origin "$BRANCH" "--force-with-lease=${BRANCH}:${REMOTE_SHA}"
 
-          BODY=$(printf "Automated deterministic README.md synchronization triggered by \`%s\`.\n\n### Executive Impact Audit\n\`\`\`text\n%s\n\`\`\`\n" "${{ github.sha }}" "$(cat /tmp/readme_impact.txt)")
+          BODY=$(printf "Automated health baseline ratchet and deterministic README.md synchronization triggered by \`%s\`.\n\n### Executive Impact Audit\n\`\`\`text\n%s\n\`\`\`\n" "${{ github.sha }}" "$(cat /tmp/readme_impact.txt)")
           PR_NUMBER=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
           if [ -z "$PR_NUMBER" ]; then
             gh pr create \
               --head "$BRANCH" \
               --base main \
-              --title "chore(readme): sync README.md with repo truth" \
+              --title "chore(readme): ratchet health baseline & sync README.md" \
               --body "$BODY"
             PR_NUMBER=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
           else

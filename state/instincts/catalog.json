@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updated_at": "2026-12-06T16:59:04.121021+00:00",
+  "updated_at": "2026-12-06T18:06:41.912404+00:00",
   "instincts": [
     {
       "id": "inst_stdlib_imports",
@@ -92,7 +92,7 @@
       "confidence": 0.75,
       "executions_count": 3,
       "success_count": 2,
-      "last_validated_at": "2026-12-06T16:48:23.260249+00:00",
+      "last_validated_at": "2026-12-06T18:01:36.860521+00:00",
       "provenance": "test_case"
     },
     {
@@ -303,6 +303,51 @@
       "executions_count": 1,
       "success_count": 1,
       "last_validated_at": "2026-12-06T16:59:04.120771+00:00",
+      "provenance": "self-healer:observer"
+    },
+    {
+      "id": "inst_68c64b9d8775",
+      "trigger": "event_log:regression:exp-test-guardrail-1796579305",
+      "action": "Add deterministic unit test / sim scar reproducing 'guardrail.breached' on 'exp-test-guardrail-1796579305'.",
+      "rationale": "guardrail.breached on exp-test-guardrail-1796579305: guardrail.breached",
+      "domain": [
+        "self-healing",
+        "regression"
+      ],
+      "confidence": 0.85,
+      "executions_count": 1,
+      "success_count": 1,
+      "last_validated_at": "2026-12-06T17:55:27.928720+00:00",
+      "provenance": "self-healer:observer"
+    },
+    {
+      "id": "inst_040a04c9e878",
+      "trigger": "event_log:regression:exp-test-guardrail-1796579901",
+      "action": "Add deterministic unit test / sim scar reproducing 'guardrail.breached' on 'exp-test-guardrail-1796579901'.",
+      "rationale": "guardrail.breached on exp-test-guardrail-1796579901: guardrail.breached",
+      "domain": [
+        "self-healing",
+        "regression"
+      ],
+      "confidence": 0.85,
+      "executions_count": 1,
+      "success_count": 1,
+      "last_validated_at": "2026-12-06T18:06:41.876983+00:00",
+      "provenance": "self-healer:observer"
+    },
+    {
+      "id": "inst_36ad0a04aed2",
+      "trigger": "event_log:regression:exp-test-guardrail-1796580097",
+      "action": "Add deterministic unit test / sim scar reproducing 'guardrail.breached' on 'exp-test-guardrail-1796580097'.",
+      "rationale": "guardrail.breached on exp-test-guardrail-1796580097: guardrail.breached",
+      "domain": [
+        "self-healing",
+        "regression"
+      ],
+      "confidence": 0.85,
+      "executions_count": 1,
+      "success_count": 1,
+      "last_validated_at": "2026-12-06T18:06:41.912353+00:00",
       "provenance": "self-healer:observer"
     }
   ]

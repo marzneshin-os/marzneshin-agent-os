@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -43,9 +45,29 @@ jobs:
 
       - name: Executive README Impact Audit (PRs)
         if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: |
-          git fetch origin "${{ github.base_ref }}" --depth=1 || true
+          git fetch origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" || true
+          COMMIT_MSGS=$(git log --format=%B "origin/${BASE_REF}..HEAD" 2>/dev/null || true)
+          ACK_TEXT="${PR_TITLE}"$'\n'"${PR_BODY}"$'\n'"${COMMIT_MSGS}"
+          RANGE="origin/${BASE_REF}...HEAD"
+          python3 scripts/readme_sync.py --impact --range "$RANGE" --commit-msg="$ACK_TEXT" --json > /tmp/readme_impact.json
           echo "### Executive README Governance Audit" >> "$GITHUB_STEP_SUMMARY"
           echo '```text' >> "$GITHUB_STEP_SUMMARY"
-          python3 scripts/readme_sync.py --impact --range "origin/${{ github.base_ref }}...HEAD" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 scripts/readme_sync.py --impact --range "$RANGE" --commit-msg="$ACK_TEXT" | tee -a "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+          VERDICT=$(python3 -c 'import json; print(json.load(open("/tmp/readme_impact.json", encoding="utf-8")).get("verdict", "NO_ACTION"))')
+          NEEDS_ACTION=$(python3 -c 'import json; print("true" if json.load(open("/tmp/readme_impact.json", encoding="utf-8")).get("needs_executive_action") else "false")')
+          SECTIONS=$(python3 -c 'import json; print(", ".join(json.load(open("/tmp/readme_impact.json", encoding="utf-8")).get("executive_review_sections") or []))')
+          PILLARS=$(python3 -c 'import json; print(", ".join(json.load(open("/tmp/readme_impact.json", encoding="utf-8")).get("strategic_pillars") or []))')
+          if [ "$VERDICT" = "FULL_EXECUTIVE_REFRESH" ]; then
+            if [ "$NEEDS_ACTION" = "true" ]; then
+              echo "::error title=Executive README Refresh Required::verdict=${VERDICT} pillars=[${PILLARS}] sections=[${SECTIONS}]. Update README.md or include [readme-reviewed] in PR title/body/commit."
+            fi
+            python3 scripts/readme_sync.py --impact --range "$RANGE" --commit-msg="$ACK_TEXT" --strict
+          elif [ "$VERDICT" = "PARTIAL_EXECUTIVE_UPDATE" ] && [ "$NEEDS_ACTION" = "true" ]; then
+            echo "::warning title=Partial Executive README Update Recommended::verdict=${VERDICT} pillars=[${PILLARS}] sections=[${SECTIONS}]. Review impacted README.md sections or acknowledge with [readme-reviewed]."
+          fi

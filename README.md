@@ -6,9 +6,9 @@
 
 <!-- AUTO:BADGES:START -->
 [![validate](https://github.com/marzneshin-os/marzneshin-agent-os/actions/workflows/validate.yml/badge.svg)](https://github.com/marzneshin-os/marzneshin-agent-os/actions/workflows/validate.yml)
-![tests](https://img.shields.io/badge/tests-428%20passing-brightgreen)
-![verify](https://img.shields.io/badge/verify-6%2F6-brightgreen)
-![sim](https://img.shields.io/badge/sim-51%20scenario%20runs-brightgreen)
+![tests](https://img.shields.io/badge/tests-536%20passing-brightgreen)
+![verify](https://img.shields.io/badge/verify-7%2F7-brightgreen)
+![sim](https://img.shields.io/badge/sim-60%20scenario%20runs-brightgreen)
 ![ADRs](https://img.shields.io/badge/ADRs-32%20%28ADR--035%29-blue)
 ![python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![license](https://img.shields.io/badge/license-proprietary-lightgrey)
@@ -41,9 +41,9 @@ The repository is the single source of truth (I1). All machine state (`state/STA
 <!-- AUTO:STATUS:START -->
 | Gate | Result |
 |---|---|
-| Unit tests (baseline floor) | **428 / 428** |
-| `verify --all` (schemas, chain, events, agent cards, lints, readme) | **6 / 6 (GREEN)** |
-| Sim scenarios × seeds 11, 27, 43 | **51 / 51 (Score 1.0)** |
+| Unit tests (baseline floor) | **536 / 536** |
+| `verify --all` (schemas, chain, events, agent cards, lints, readme) | **7 / 7 (GREEN)** |
+| Sim scenarios × seeds 11, 27, 43 | **60 / 60 (Score 1.0)** |
 | 72-Hour Autonomous Marathon | **10 / 10 seeds (Score 1.0, 0 interventions)** |
 | Cold-restore drill | **1 / 1 (Score 1.0)** |
 | Receipt chain | **34 receipts · `ok=true` (100% G5 coverage, head `T-0031`)** |

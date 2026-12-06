@@ -1,19 +1,22 @@
 {
   "note": "Green floor for scripts/health.py. Regenerate with `health.py --save-baseline` only when the run is fully green.",
-  "saved_at": "2026-10-16T19:27:56Z",
+  "saved_at": "2026-12-06T18:07:46Z",
   "active_slice": "VS-12",
   "gates": {
     "tests": {
-      "passed": 428,
-      "total": 428
+      "passed": 536,
+      "total": 536,
+      "updated_at": "2026-12-06T18:07:46Z"
     },
     "verify": {
-      "passed": 6,
-      "total": 6
+      "passed": 7,
+      "total": 7,
+      "updated_at": "2026-12-06T17:54:33Z"
     },
     "sim": {
-      "passed": 51,
-      "total": 51
+      "passed": 60,
+      "total": 60,
+      "updated_at": "2026-12-06T17:54:33Z"
     },
     "coldrestore": {
       "passed": 1,
