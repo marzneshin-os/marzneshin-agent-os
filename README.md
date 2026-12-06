@@ -48,7 +48,7 @@ The repository is the single source of truth (I1). All machine state (`state/STA
 | Cold-restore drill | **1 / 1 (Score 1.0)** |
 | Receipt chain | **34 receipts · `ok=true` (100% G5 coverage, head `T-0031`)** |
 
-Current phase: **P1-agentic-core** · Active slice: **VS-12** · **32 ADRs** (through `ADR-035`) · **16 managed local services**.
+Current phase: **P1-agentic-core** · Active slice: **VS-12** · **32 ADRs** (through `ADR-035`) · **17 managed local services**.
 <!-- AUTO:STATUS:END -->
 
 ## Autonomous OS services
@@ -73,6 +73,7 @@ Managed via `python3 scripts/dev.py status|start` from `configs/services.json`:
 | `gateway` | `:8000` | Standard | Marzneshin HTTP Gateway §5.3 (T3 Transport & Latency Cache) |
 | `self_healer` | `process` (daemon) | Standard | ADR-035 24/7 Self-Healer & Scar-Harness Observer Daemon |
 | `recon_loop` | `process` (daemon) | Standard | ADR-035 24/7 Verified Expert Tech-Intel Harvester Daemon (I16) |
+| `autonomous_loop` | `process` (daemon) | Standard | ADR-035 Unified 24/7 Autonomous Self-Healing, Verified Recon & Telegram Digest Daemon |
 | `sync_fabric` | `process` (daemon) | Standard | Marzneshin Sync Fabric v3 — Zero-Touch Bidirectional Git & README Auto-Sync Daemon |
 <!-- AUTO:SERVICES:END -->
 

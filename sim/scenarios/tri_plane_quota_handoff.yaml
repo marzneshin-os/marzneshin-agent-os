@@ -1,0 +1,20 @@
+# tri_plane_quota_handoff — ADR-035 D35.7 3-Plane Quota Multiplication & Anti-Drift Handoff scenario.
+# Verifies that recon + L1 evolution planning remains 100% receipt-covered with
+# zero guardrail breaches under 3-plane quota separation (gemini_app / ai_studio / local_exec).
+name: tri_plane_quota_handoff
+description: >
+  Simulates continuous recon harvest and L1 evolution proposal generation with
+  3-plane quota isolation and anti-drift handoff anchors. All external intel
+  remains quarantined at L1 with full receipt coverage and zero guardrail breaches.
+duration_h: 48
+tick_s: 300
+world: {nodes: 3, users: 2000, trials_per_tick: 2.0}
+actors: [config-engineer, reaper, guard, recon-intel]
+chaos: []
+expect:
+  receipt_coverage: 1.0
+  crash_rate_max: 0.02
+  duplicate_work_max: 0
+  guardrail_breaches_max: 0
+  interventions_max: 0
+  slo_breach_min_max: 999999

@@ -4,7 +4,7 @@
 - **Date:** 2026-12-05
 - **Authors:** antigravity-neon-architect, Owner (`/grill-me` 7-step design contract)
 - **Supersedes / Extends:** `BUILD-SPEC.md §8, §10.2, §15.2, §16` · `ADR-021` · `ADR-032` · `ADR-033` · `ADR-034`
-- **Tradeoff Register:** `T25`
+- **Tradeoff Register:** `T25`, `T26`
 
 ---
 
@@ -74,3 +74,26 @@
    - فعال‌سازی در دسکتاپ: `Settings -> Application -> Enable Remote Control` (یا `agy --remote-control`).
    - نصب PWA روی موبایل: باز کردن `https://antigravity.google.com` ← `Add to Home Screen` ← فعال‌سازی Push Notifications.
    - **قانون ایمنی (`I12`/`I16`):** سطح مجوز Remote Control باید همواره روی **`Default / Request Review`** باشد و هرگز روی `Turbo / Always Proceed` قرار نگیرد.
+
+---
+
+## ۶) الحاقیه `D35.7` — الگوی ۳-صفحه‌ای جداسازی سهمیه، لنگر کانتکست ضد-انحراف و Cross-Plane Review (مرجع بیرونی `Trust.UNTRUSTED`: `@DjowDj0w`)
+
+### الف) جداسازی کامل ۳ صفحه سهمیه (`scripts/lib/quota_planes.py`)
+1. **صفحه ۱ (`gemini_app`):** پژوهش، طوفان فکری و طراحی معماری با سهمیه مستقل اپلیکیشن Gemini (`$0` هزینه API و صفر مصرف سهمیه Antigravity IDE).
+2. **صفحه ۲ (`ai_studio`):** پالایش منطق و تولید پایه کد با پنجره کانتکست بزرگ Google AI Studio / Gemini API.
+3. **صفحه ۳ (`local_exec`):** ویرایش جراحی‌شده در Git Worktree ایزوله، اجرای تست‌های `health.py` / `verify.py --all` / `sim/` و رفع باگ. پیش‌فرض `EVOLUTION_RUNNER` همچنان روی `api_worker` (`freellm-coding` / `:3001`) باقی می‌ماند تا **سهمیه Antigravity IDE مصرف نشود** (`antigravity`/`agy` فقط به‌صورت opt-in صریح).
+
+### ب) لنگر کانتکست ضد-انحراف (Anti-Drift Shared Context Anchor)
+- تابع `build_tri_plane_handoff(proposal_id)` (قابل اجرا با `python3 scripts/evolution_cli.py tri-plane-handoff` و ابزار MCP `tri_plane_handoff`) یک فایل لنگر اتمیک در `state/intel/handoffs/{proposal_id}.context.md` با `Git HEAD`، هش پیشوند ثابت `CONTEXT-PACK.md` و `context_hash` قطعی (`sha256:...`) می‌سازد.
+- تمامی فیلدهای متنی از `lib.redact` عبور کرده (`I6`) و بدنه پیشنهاد بیرونی با `policy.wrap_untrusted()` قرنطینه می‌شود (`I16`؛ سقف اختیار همچنان `L1`).
+
+### ج) بازبینی متقاطع بین صفحه‌ها (Cross-Plane Adversarial Review)
+- تابع `evaluate_cross_plane_review()` و پارامترهای اختیاری سازگار با عقب `implementer_plane`/`reviewer_plane` در `evaluate_delivery_gates()` تضمین می‌کنند که:
+  1. صفحه پیاده‌ساز و صفحه بازبین هر دو معتبر و **متمایز** باشند (`implementer_plane != reviewer_plane`).
+  2. `context_hash` پیش و پس از انتقال بین صفحه‌ها دقیقاً برابر باشد (صفر Context Drift).
+  3. تاییدیه بازبین صادر شده باشد؛ در غیر این صورت گیت تحویل به‌صورت **Fail-Closed (`I12`)** رد می‌شود.
+
+### د) طرح بازگشت آزموده‌شده (Tested Rollback — `I7`)
+- **روش Rollback:** حذف/غیرفعال‌سازی `scripts/lib/quota_planes.py` و بازگردانی تغییرات سازگار با عقب در `evolution_loop.py`، `autonomous_daemon.py`، `evolution_cli.py` و `mcp_evolution.py` با `git revert`؛ صفر تغییر شکست‌زا در اسکیمای eventها یا قراردادهای موجود.
+- **شواهد آزمون (`rollback.tested=true`):** آزموده‌شده در `tests/test_adr035_autonomous_loop.py` (محیط ایزوله `MARZNESHIN_OPS_ROOT` + `VirtualClock`) و سناریوی `sim/scenarios/tri_plane_quota_handoff.yaml` (`I11`).

@@ -3,6 +3,8 @@
 
     evolution_cli.py plan-from-digest [--date YYYY-MM-DD] [--dry-run] [--notify] [--json]
     evolution_cli.py mobile-brief [--proposal-id id | --all] [--dry-run] [--json]
+    evolution_cli.py tri-plane-handoff [--proposal-id id | --all] [--dry-run] [--json]
+    evolution_cli.py quota-planes [--json]
     evolution_cli.py approve <proposal_id> --by human:owner [--pin sha256:...] [--notify] [--json]
     evolution_cli.py reject <proposal_id> --by human:owner --reason "..." [--notify] [--json]
     evolution_cli.py remote-control-check [--json]
@@ -17,7 +19,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import clock, evolution_loop, paths  # noqa: E402
+from lib import clock, evolution_loop, paths, quota_planes  # noqa: E402
 from lib.atomic import read_json  # noqa: E402
 
 
@@ -108,6 +110,40 @@ def cmd_remote_control_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_tri_plane_handoff(args: argparse.Namespace) -> int:
+    prop_dir = paths.state_dir() / "intel" / "proposals"
+    if args.proposal_id:
+        ids = [args.proposal_id]
+    else:
+        ids = [p.stem for p in sorted(prop_dir.glob("evo-*.json"))] if prop_dir.exists() else []
+    results = [quota_planes.build_tri_plane_handoff(pid, dry_run=args.dry_run) for pid in ids]
+    out = {"ok": all(r.get("ok") for r in results), "count": len(results), "handoffs": results}
+    if args.json:
+        print(json.dumps(out, indent=2, ensure_ascii=False))
+    else:
+        print(f"tri-plane-handoff: generated {len(results)} anti-drift context anchor(s)")
+        for r in results:
+            if r.get("ok"):
+                print(f"  - {r.get('proposal_id')}: {r.get('path')} ({r.get('context_hash', '')[:20]}...)")
+            else:
+                print(f"  - ERROR: {r.get('error')}")
+    return 0 if out["ok"] else 1
+
+
+def cmd_quota_planes(args: argparse.Namespace) -> int:
+    st = quota_planes.get_quota_plane_status()
+    if args.json:
+        print(json.dumps(st, indent=2, ensure_ascii=False))
+    else:
+        print(
+            f"quota-planes: default_runner={st['default_runner']} "
+            f"ide_quota_protected={st['antigravity_ide_quota_protected']} "
+            f"handoffs_on_disk={st['handoffs_on_disk']} "
+            f"planes={','.join(st['planes'])}"
+        )
+    return 0
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     ledger = evolution_loop.load_daily_ledger()
     prop_dir = paths.state_dir() / "intel" / "proposals"
@@ -143,9 +179,21 @@ def main(argv: list[str] | None = None) -> int:
 
     p_mb = sub.add_parser("mobile-brief", help="Render mobile-PWA artifacts for Antigravity Remote Control")
     p_mb.add_argument("--proposal-id", help="Single proposal ID to render (defaults to all)")
+    p_mb.add_argument("--all", action="store_true", help="Render mobile-PWA artifacts for all proposals on disk")
     p_mb.add_argument("--dry-run", action="store_true")
     p_mb.add_argument("--json", action="store_true")
     p_mb.set_defaults(func=cmd_mobile_brief)
+
+    p_tp = sub.add_parser("tri-plane-handoff", help="Generate anti-drift 3-plane context anchor (.context.md)")
+    p_tp.add_argument("--proposal-id", help="Single proposal ID to anchor (defaults to all)")
+    p_tp.add_argument("--all", action="store_true", help="Generate anchors for all proposals on disk")
+    p_tp.add_argument("--dry-run", action="store_true")
+    p_tp.add_argument("--json", action="store_true")
+    p_tp.set_defaults(func=cmd_tri_plane_handoff)
+
+    p_qp = sub.add_parser("quota-planes", help="Show active 3-plane quota isolation and handoff telemetry")
+    p_qp.add_argument("--json", action="store_true")
+    p_qp.set_defaults(func=cmd_quota_planes)
 
     p_app = sub.add_parser("approve", help="Approve an L1 evolution proposal with hash pinning")
     p_app.add_argument("proposal_id")

@@ -16,6 +16,7 @@ from pathlib import Path
 
 from adapters.vertex_adk import VertexADKAdapter
 from scripts.lib import (
+    autonomous_daemon,
     clock,
     env_loader,
     events,
@@ -25,6 +26,7 @@ from scripts.lib import (
     killswitch,
     oob_notifier,
     policy,
+    quota_planes,
     self_healer,
     validate,
 )
@@ -460,6 +462,329 @@ class TestADR035AutonomousLoop(unittest.TestCase):
 
         dup_res = evolution_loop.approve_proposal(pid, approved_by="human:owner", decision="approve", expected_pin=pin)
         self.assertFalse(dup_res["ok"])
+
+    # --- ADR-035 D35.7: 3-Plane Quota Multiplication, Anti-Drift Anchor & Cross-Plane Review ---
+
+    def test_quota_planes_routing_zero_ide_quota_default_and_unified_status(self) -> None:
+        os.environ.pop("EVOLUTION_RUNNER", None)
+        st = quota_planes.get_quota_plane_status()
+        self.assertEqual(st["default_runner"], "api_worker")
+        self.assertTrue(st["antigravity_ide_quota_protected"])
+        self.assertEqual(st["stage_routing"]["research_and_architecture"]["plane"], quota_planes.PLANE_GEMINI_APP)
+        self.assertEqual(st["stage_routing"]["logic_and_base_code"]["plane"], quota_planes.PLANE_AI_STUDIO)
+        self.assertEqual(st["stage_routing"]["local_edit_and_verify"]["plane"], quota_planes.PLANE_LOCAL_EXEC)
+        self.assertEqual(st["handoffs_on_disk"], 0)
+
+        # Explicit opt-in to agy flips IDE quota protection telemetry
+        os.environ["EVOLUTION_RUNNER"] = "agy"
+        st_agy = quota_planes.get_quota_plane_status()
+        self.assertEqual(st_agy["default_runner"], "agy")
+        self.assertFalse(st_agy["antigravity_ide_quota_protected"])
+        os.environ.pop("EVOLUTION_RUNNER", None)
+
+        # Unified daemon status exposes quota_planes block
+        unified = autonomous_daemon.get_unified_status()
+        self.assertIn("quota_planes", unified)
+        self.assertEqual(unified["quota_planes"]["default_runner"], "api_worker")
+
+    def test_tri_plane_handoff_quarantine_redaction_and_deterministic_hash(self) -> None:
+        # Missing proposal fails closed
+        missing = quota_planes.build_tri_plane_handoff("evo-does-not-exist")
+        self.assertFalse(missing["ok"])
+
+        fake_secret = "sk-" + "ant-" + "1234567890" + "abcdefghijklmnop"
+        digest = {
+            "items": [{
+                "item_id": "intel-tp-01",
+                "source_channel": "web",
+                "expert_id": "djowdj0w-external",
+                "title": f"Tri-plane context handoff without leaking {fake_secret}",
+                "url": "https://example.invalid/tri-plane",
+                "relevance_score": 0.91,
+                "provenance": {"field": "$.intel", "source": "web:external", "trust": "untrusted"},
+            }]
+        }
+        plan = evolution_loop.plan_proposals_from_digest(digest, world="sim")
+        self.assertEqual(plan["proposals_created"], 1)
+        pid = plan["proposals"][0]["proposal_id"]
+
+        # Dry-run produces deterministic hash without writing file
+        dry = quota_planes.build_tri_plane_handoff(pid, dry_run=True)
+        self.assertTrue(dry["ok"])
+        self.assertTrue(dry["context_hash"].startswith("sha256:"))
+        self.assertFalse(Path(dry["path"]).exists())
+
+        # Real run writes atomic .context.md with I16 fencing and I6 redaction
+        real = quota_planes.build_tri_plane_handoff(pid, dry_run=False)
+        self.assertTrue(real["ok"])
+        self.assertEqual(real["context_hash"], dry["context_hash"])
+        handoff_path = Path(real["path"])
+        self.assertTrue(handoff_path.is_file())
+        md = handoff_path.read_text(encoding="utf-8")
+        self.assertIn("<<UNTRUSTED_DATA", md)
+        self.assertNotIn(fake_secret, md)
+        self.assertIn(quota_planes.PLANE_GEMINI_APP, md)
+        self.assertIn(quota_planes.PLANE_AI_STUDIO, md)
+        self.assertIn(quota_planes.PLANE_LOCAL_EXEC, md)
+
+        # Mobile brief includes tri-plane handoff command hint
+        mb = evolution_loop.render_mobile_approval_artifact(pid, dry_run=True)
+        self.assertTrue(mb["ok"])
+        self.assertIn(f"tri-plane-handoff --proposal-id {pid}", mb["markdown"])
+
+        # Quota plane status reflects persisted handoff count
+        self.assertEqual(quota_planes.get_quota_plane_status()["handoffs_on_disk"], 1)
+
+    def test_cross_plane_review_and_delivery_gates_backward_compatibility(self) -> None:
+        h1 = "sha256:" + "a" * 64
+        h2 = "sha256:" + "b" * 64
+
+        ok_rev = quota_planes.evaluate_cross_plane_review(
+            implementer_plane=quota_planes.PLANE_LOCAL_EXEC,
+            reviewer_plane=quota_planes.PLANE_AI_STUDIO,
+            context_hash_before=h1,
+            context_hash_after=h1,
+            reviewer_approved=True,
+        )
+        self.assertTrue(ok_rev["passed"])
+        self.assertFalse(ok_rev["context_drift_detected"])
+
+        # Same-plane review rejected
+        same_plane = quota_planes.evaluate_cross_plane_review(
+            implementer_plane=quota_planes.PLANE_LOCAL_EXEC,
+            reviewer_plane=quota_planes.PLANE_LOCAL_EXEC,
+            context_hash_before=h1,
+            context_hash_after=h1,
+            reviewer_approved=True,
+        )
+        self.assertFalse(same_plane["passed"])
+        self.assertFalse(same_plane["checks"]["distinct_planes"])
+
+        # Context drift rejected
+        drifted = quota_planes.evaluate_cross_plane_review(
+            implementer_plane=quota_planes.PLANE_LOCAL_EXEC,
+            reviewer_plane=quota_planes.PLANE_GEMINI_APP,
+            context_hash_before=h1,
+            context_hash_after=h2,
+            reviewer_approved=True,
+        )
+        self.assertFalse(drifted["passed"])
+        self.assertTrue(drifted["context_drift_detected"])
+
+        # Invalid plane or empty hash or unapproved rejected
+        bad_empty = quota_planes.evaluate_cross_plane_review(
+            implementer_plane="unknown_plane",
+            reviewer_plane=quota_planes.PLANE_GEMINI_APP,
+            context_hash_before="",
+            context_hash_after="",
+            reviewer_approved=False,
+        )
+        self.assertFalse(bad_empty["passed"])
+        self.assertFalse(bad_empty["checks"]["valid_planes"])
+        self.assertFalse(bad_empty["checks"]["context_hash_matched"])
+        self.assertFalse(bad_empty["checks"]["reviewer_approved"])
+
+        # evaluate_delivery_gates backward compatibility (no plane args)
+        legacy = evolution_loop.evaluate_delivery_gates(
+            agentshield_passed=True, sim_passed=True, health_passed=True,
+            verify_passed=True, adversarial_approved=True,
+            author="recon-worker", reviewer="adversarial-reviewer", rollback_tested=True,
+        )
+        self.assertTrue(legacy["ready_for_l1_pr"])
+        self.assertNotIn("cross_plane_review", legacy["checks"])
+
+        # Cross-plane distinct planes pass
+        cp_ok = evolution_loop.evaluate_delivery_gates(
+            agentshield_passed=True, sim_passed=True, health_passed=True,
+            verify_passed=True, adversarial_approved=True,
+            author="recon-worker", reviewer="adversarial-reviewer", rollback_tested=True,
+            implementer_plane="local_exec", reviewer_plane="ai_studio",
+        )
+        self.assertTrue(cp_ok["ready_for_l1_pr"])
+        self.assertTrue(cp_ok["checks"]["cross_plane_review"])
+
+        # Cross-plane same plane fails closed
+        cp_same = evolution_loop.evaluate_delivery_gates(
+            agentshield_passed=True, sim_passed=True, health_passed=True,
+            verify_passed=True, adversarial_approved=True,
+            author="recon-worker", reviewer="adversarial-reviewer", rollback_tested=True,
+            implementer_plane="local_exec", reviewer_plane="local_exec",
+        )
+        self.assertFalse(cp_same["ready_for_l1_pr"])
+        self.assertFalse(cp_same["checks"]["cross_plane_review"])
+
+        # Partial plane specification fails closed
+        cp_partial = evolution_loop.evaluate_delivery_gates(
+            agentshield_passed=True, sim_passed=True, health_passed=True,
+            verify_passed=True, adversarial_approved=True,
+            author="recon-worker", reviewer="adversarial-reviewer", rollback_tested=True,
+            implementer_plane="local_exec", reviewer_plane=None,
+        )
+        self.assertFalse(cp_partial["ready_for_l1_pr"])
+        self.assertFalse(cp_partial["checks"]["cross_plane_review"])
+
+    def test_mcp_and_cli_tri_plane_handoff(self) -> None:
+        import io
+        from contextlib import redirect_stdout
+        import scripts.evolution_cli as evo_cli
+        import scripts.mcp_evolution as mcp_evo
+
+        # MCP tools/list exposes tri_plane_handoff
+        listed = mcp_evo.handle_rpc_request({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+        tool_names = [t["name"] for t in listed["result"]["tools"]]
+        self.assertIn("tri_plane_handoff", tool_names)
+
+        # Create a proposal to anchor via MCP and CLI
+        plan = evolution_loop.plan_proposals_from_digest({
+            "items": [{
+                "item_id": "intel-mcp-tp-01",
+                "source_channel": "github",
+                "expert_id": "anthropic-engineering",
+                "title": "MCP Tri-Plane Handoff Proposal",
+                "url": "https://github.com/anthropics/claude-code",
+                "relevance_score": 0.90,
+                "provenance": {"field": "$.intel", "source": "github:anthropic", "trust": "untrusted"},
+            }]
+        }, world="sim")
+        pid = plan["proposals"][0]["proposal_id"]
+
+        # MCP tools/call tri_plane_handoff
+        resp = mcp_evo.handle_rpc_request({
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {"name": "tri_plane_handoff", "arguments": {"proposal_id": pid, "dry_run": True}},
+        })
+        self.assertFalse(resp["result"].get("isError", False))
+        payload = json.loads(resp["result"]["content"][0]["text"])
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["proposal_id"], pid)
+        self.assertTrue(payload["context_hash"].startswith("sha256:"))
+
+        # Empty proposal_id returns MCP error
+        err_resp = mcp_evo.handle_rpc_request({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "tri_plane_handoff", "arguments": {"proposal_id": ""}},
+        })
+        self.assertTrue(err_resp["result"].get("isError", False))
+
+        # CLI quota-planes & tri-plane-handoff
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = evo_cli.main(["quota-planes", "--json"])
+        self.assertEqual(rc, 0)
+        qp_out = json.loads(buf.getvalue())
+        self.assertEqual(qp_out["default_runner"], "api_worker")
+
+        buf2 = io.StringIO()
+        with redirect_stdout(buf2):
+            rc2 = evo_cli.main(["tri-plane-handoff", "--proposal-id", pid, "--dry-run", "--json"])
+        self.assertEqual(rc2, 0)
+        tp_out = json.loads(buf2.getvalue())
+        self.assertTrue(tp_out["ok"])
+        self.assertEqual(tp_out["count"], 1)
+
+    def test_tri_plane_security_and_malformed_input_hardening(self) -> None:
+        import io
+        from contextlib import redirect_stdout
+        import scripts.evolution_cli as evo_cli
+        import scripts.mcp_evolution as mcp_evo
+
+        intel_dir = self.tmp / "state" / "intel"
+        props_dir = intel_dir / "proposals"
+        props_dir.mkdir(parents=True, exist_ok=True)
+
+        # 1. CLI --all with 0 proposals succeeds cleanly
+        buf0 = io.StringIO()
+        with redirect_stdout(buf0):
+            rc0 = evo_cli.main(["tri-plane-handoff", "--all", "--dry-run", "--json"])
+        self.assertEqual(rc0, 0)
+        self.assertEqual(json.loads(buf0.getvalue())["count"], 0)
+
+        # 2. Path traversal attempts fail closed (direct + MCP) and never escape handoffs/
+        (intel_dir / "evolution_ledger.json").write_text(json.dumps({"day": "2026-01-01"}), encoding="utf-8")
+        for bad_pid in ("../evolution_ledger", "foo/bar", "a\\b", "..", "", "   ", 123):
+            res = quota_planes.build_tri_plane_handoff(bad_pid, dry_run=False)  # type: ignore[arg-type]
+            self.assertFalse(res["ok"], f"expected fail-closed for {bad_pid!r}")
+        self.assertFalse((intel_dir / "evolution_ledger.context.md").exists())
+
+        mcp_trav = mcp_evo.handle_rpc_request({
+            "jsonrpc": "2.0", "id": 10, "method": "tools/call",
+            "params": {"name": "tri_plane_handoff", "arguments": {"proposal_id": "../evolution_ledger", "dry_run": False}},
+        })
+        self.assertFalse(json.loads(mcp_trav["result"]["content"][0]["text"])["ok"])
+        self.assertFalse((intel_dir / "evolution_ledger.context.md").exists())
+
+        # MCP None proposal_id returns isError=True
+        mcp_none = mcp_evo.handle_rpc_request({
+            "jsonrpc": "2.0", "id": 11, "method": "tools/call",
+            "params": {"name": "tri_plane_handoff", "arguments": {"proposal_id": None}},
+        })
+        self.assertTrue(mcp_none["result"].get("isError", False))
+
+        # 3. Corrupt JSON proposal fails closed without crashing batch --all
+        (props_dir / "evo-corrupt.json").write_text("{not valid json", encoding="utf-8")
+        corrupt_res = quota_planes.build_tri_plane_handoff("evo-corrupt", dry_run=True)
+        self.assertFalse(corrupt_res["ok"])
+        self.assertIn("corrupt", corrupt_res["error"].lower())
+
+        # Non-dict rollback + secrets in policy_decision/autonomy_granted/relevance_score
+        fake_secret = "sk-" + "ant-" + "1234567890" + "abcdefghijklmnop"
+        (props_dir / "evo-hardened.json").write_text(json.dumps({
+            "proposal_id": "evo-hardened",
+            "title": "Hardened proposal",
+            "rollback": "git revert HEAD",
+            "policy_decision": f"require_approval {fake_secret}",
+            "autonomy_granted": f"1 {fake_secret}",
+            "relevance_score": f"0.9 {fake_secret}",
+        }), encoding="utf-8")
+        hard_res = quota_planes.build_tri_plane_handoff("evo-hardened", dry_run=True)
+        self.assertTrue(hard_res["ok"])
+        self.assertNotIn(fake_secret, hard_res["markdown"])
+
+        # CLI --all with 1 corrupt + 1 valid returns rc=1 without crashing and includes both results
+        buf_mix = io.StringIO()
+        with redirect_stdout(buf_mix):
+            rc_mix = evo_cli.main(["tri-plane-handoff", "--all", "--dry-run", "--json"])
+        self.assertEqual(rc_mix, 1)
+        mix_out = json.loads(buf_mix.getvalue())
+        self.assertFalse(mix_out["ok"])
+        self.assertEqual(mix_out["count"], 2)
+
+        # 4. Empty sha256: prefix, non-hex hash, string "false" approval, and non-string planes fail closed
+        empty_hash = quota_planes.evaluate_cross_plane_review(
+            implementer_plane="local_exec", reviewer_plane="ai_studio",
+            context_hash_before="sha256:", context_hash_after="sha256:",
+            reviewer_approved=True,
+        )
+        self.assertFalse(empty_hash["passed"])
+        self.assertFalse(empty_hash["checks"]["context_hash_matched"])
+
+        str_false = quota_planes.evaluate_cross_plane_review(
+            implementer_plane="local_exec", reviewer_plane="ai_studio",
+            context_hash_before="sha256:" + "a" * 64, context_hash_after="sha256:" + "a" * 64,
+            reviewer_approved="false",  # type: ignore[arg-type]
+        )
+        self.assertFalse(str_false["passed"])
+        self.assertFalse(str_false["checks"]["reviewer_approved"])
+
+        non_str_rev = quota_planes.evaluate_cross_plane_review(
+            implementer_plane=123, reviewer_plane="ai_studio",  # type: ignore[arg-type]
+            context_hash_before="sha256:" + "a" * 64, context_hash_after="sha256:" + "a" * 64,
+            reviewer_approved=True,
+        )
+        self.assertFalse(non_str_rev["passed"])
+
+        non_str_gate = evolution_loop.evaluate_delivery_gates(
+            agentshield_passed=True, sim_passed=True, health_passed=True,
+            verify_passed=True, adversarial_approved=True,
+            author="a", reviewer="b", rollback_tested=True,
+            implementer_plane=123, reviewer_plane="ai_studio",  # type: ignore[arg-type]
+        )
+        self.assertFalse(non_str_gate["ready_for_l1_pr"])
+        self.assertFalse(non_str_gate["checks"]["cross_plane_review"])
 
 
 if __name__ == "__main__":

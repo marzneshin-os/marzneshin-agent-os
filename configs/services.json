@@ -209,6 +209,15 @@
             "critical": false
         }
     },
+    "autonomous_loop": {
+        "command": "python3 scripts/autonomous_cli.py watch --interval 600 --notify --auto-reconcile --notify-digest",
+        "process_match": "autonomous_cli.py watch",
+        "description": "ADR-035 Unified 24/7 Autonomous Self-Healing, Verified Recon & Telegram Digest Daemon",
+        "health": {
+            "type": "process",
+            "critical": false
+        }
+    },
     "sync_fabric": {
         "command": "python3 scripts/sync_fabric.py watch --remote origin --base main --mode pr --interval 45 --debounce 8",
         "process_match": "sync_fabric.py watch",

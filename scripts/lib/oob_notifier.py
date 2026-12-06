@@ -47,11 +47,14 @@ def notify(
     severity: str = "INFO",
     link: str = "",
     dry_run: bool = False,
+    max_body_chars: int = 3500,
+    disable_web_page_preview: bool = True,
     sender: HttpSender = _default_post_json,
 ) -> dict[str, Any]:
     """Send a redacted OOB alert to configured external channels + local audit log."""
+    body_limit = max(200, min(int(max_body_chars), 3600))
     safe_title = redact.redact_text(title)[:180]
-    safe_body = redact.redact_text(body)[:1500]
+    safe_body = redact.redact_text(body)[:body_limit]
     safe_link = redact.redact_text(link)[:300]
     formatted = f"[{severity.upper()}] {safe_title}\n{safe_body}"
     if safe_link:
@@ -66,7 +69,15 @@ def notify(
         tg_chat = env_loader.get_env("TELEGRAM_CHAT_ID")
         if tg_token and tg_chat:
             tg_url = f"https://api.telegram.org/bot{tg_token}/sendMessage"
-            code, detail = sender(tg_url, {"chat_id": tg_chat, "text": formatted}, 8.0)
+            code, detail = sender(
+                tg_url,
+                {
+                    "chat_id": tg_chat,
+                    "text": formatted,
+                    "disable_web_page_preview": disable_web_page_preview,
+                },
+                8.0,
+            )
             delivered.append({"channel": "telegram", "ok": 200 <= code < 300, "status": code, "detail": redact.redact_text(detail)})
 
         webhook_url = env_loader.get_env("MARZ_OOB_WEBHOOK_URL")

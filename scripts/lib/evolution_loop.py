@@ -24,7 +24,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import clock, ecc_harness, env_loader, events, killswitch, oob_notifier, paths, policy, redact
+from . import clock, ecc_harness, env_loader, events, killswitch, oob_notifier, paths, policy, quota_planes, redact
 from .atomic import read_json, write_json_atomic
 
 DAILY_BUDGET_CAP_USD = 5.00
@@ -184,8 +184,10 @@ def evaluate_delivery_gates(
     author: str,
     reviewer: str,
     rollback_tested: bool,
+    implementer_plane: str | None = None,
+    reviewer_plane: str | None = None,
 ) -> dict[str, Any]:
-    """Zero Side-Effect Delivery Gauntlet (I7, I11, I15, Two-Key)."""
+    """Zero Side-Effect Delivery Gauntlet (I7, I11, I15, Two-Key, D35.7 Cross-Plane)."""
     reasons: list[str] = []
     if not agentshield_passed:
         reasons.append("AgentShield security scan failed")
@@ -202,17 +204,39 @@ def evaluate_delivery_gates(
     if not rollback_tested:
         reasons.append("rollback.tested is not True (I7)")
 
+    checks: dict[str, bool] = {
+        "agentshield": agentshield_passed,
+        "sim": sim_passed,
+        "health": health_passed,
+        "verify": verify_passed,
+        "adversarial_two_key": adversarial_approved and (author != reviewer),
+        "rollback_tested": rollback_tested,
+    }
+
+    if implementer_plane is not None or reviewer_plane is not None:
+        if (
+            not isinstance(implementer_plane, str)
+            or not isinstance(reviewer_plane, str)
+            or not implementer_plane.strip()
+            or not reviewer_plane.strip()
+        ):
+            checks["cross_plane_review"] = False
+            reasons.append("Cross-plane review incomplete: both implementer_plane and reviewer_plane must be non-empty strings")
+        else:
+            imp = implementer_plane.strip().lower()
+            rev = reviewer_plane.strip().lower()
+            valid = (imp in quota_planes.VALID_PLANES) and (rev in quota_planes.VALID_PLANES)
+            distinct = valid and (imp != rev)
+            checks["cross_plane_review"] = distinct
+            if not valid:
+                reasons.append(f"Cross-plane review invalid plane(s): implementer={imp!r}, reviewer={rev!r}")
+            elif imp == rev:
+                reasons.append(f"Cross-plane review violation: implementer_plane == reviewer_plane ({imp!r})")
+
     return {
         "ready_for_l1_pr": not reasons,
         "reasons": reasons,
-        "checks": {
-            "agentshield": agentshield_passed,
-            "sim": sim_passed,
-            "health": health_passed,
-            "verify": verify_passed,
-            "adversarial_two_key": adversarial_approved and (author != reviewer),
-            "rollback_tested": rollback_tested,
-        },
+        "checks": checks,
         "evaluated_at": clock.iso(),
     }
 
@@ -399,6 +423,9 @@ def render_mobile_approval_artifact(
         "",
         "### Sandboxed Execution Command",
         f"```bash\n{safe_cmd}\n```",
+        "",
+        "### Tri-Plane Anti-Drift Handoff (`D35.7`)",
+        f"- **Generate Context Anchor:** `python3 scripts/evolution_cli.py tri-plane-handoff --proposal-id {proposal_id}`",
         "",
         "### 1-Step Human Decision (Remote Control / CLI)",
         f"- **Approve:** `python3 scripts/evolution_cli.py approve {proposal_id} --by human:owner --pin {pin_hash}`",

@@ -43,8 +43,20 @@ jobs:
           MARZ_OOB_WEBHOOK_URL: ${{ secrets.MARZ_OOB_WEBHOOK_URL }}
         run: python3 scripts/evolution_cli.py plan-from-digest --notify --json || true
 
-      - name: Commit daily verified intel digest
+      - name: Render Remote Control PWA mobile briefs & Tri-Plane handoff anchors (D35.6 / D35.7)
+        run: |
+          python3 scripts/evolution_cli.py mobile-brief --all --json || true
+          python3 scripts/evolution_cli.py tri-plane-handoff --all --json || true
+
+      - name: Push once-per-day anti-spam verified tech-intel digest via OOB (D35.7)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MARZ_OOB_WEBHOOK_URL: ${{ secrets.MARZ_OOB_WEBHOOK_URL }}
+        run: python3 scripts/autonomous_cli.py notify-digest --json || true
+
+      - name: Commit daily verified intel digest, proposals & handoffs
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
-          commit_message: "chore(recon): update verified tech-intel digest (I16)"
+          commit_message: "chore(recon): update verified tech-intel digest & D35.7 artifacts (I16)"
           file_pattern: "state/intel/"
