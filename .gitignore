@@ -61,3 +61,10 @@ session_*.conti*
 tmpwebapp-node-modulesprepare.log
 .v2c/
 .video_agent/
+
+# High-churn test/runtime sync & A2A probe artifacts (SSoT state/ files remain tracked)
+state/a2a/inbox/orchestrator/autonomy_review_test-*.json
+state/SYNC_STATUS.json
+state/sync_fabric.log
+state/sync_fabric.lock
+state/sync_fabric.pid

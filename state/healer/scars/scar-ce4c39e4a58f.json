@@ -1,0 +1,18 @@
+{
+  "category": "regression",
+  "component": "secrets.yaml",
+  "generated_at": "2026-12-06T12:52:20.566Z",
+  "recommended_action": "Add deterministic unit test / sim scar reproducing 'policy.denied' on 'secrets.yaml'.",
+  "rollback": {
+    "method": "rm state/healer/scars/scar-ce4c39e4a58f.json",
+    "tested": true,
+    "tested_at": "2026-12-06T12:52:20.566Z",
+    "tested_in": "prod"
+  },
+  "scar_id": "scar-ce4c39e4a58f",
+  "schema_version": "1.0.0",
+  "severity": "HIGH",
+  "suggested_test_path": "tests/test_scar_regression_secrets_yaml.py",
+  "summary": "policy.denied on secrets.yaml: secrets.yaml is a protected system/secret/lock file (Anthropic claude-code-setup standard). Direct edits are prohibited to prevent secret exposure and lock desync.",
+  "test_template": "\"\"\"Auto-generated Scar regression guard for scar-ce4c39e4a58f (ADR-035).\n\nComponent: secrets.yaml\nCategory : regression\nSummary  : policy.denied on secrets.yaml: secrets.yaml is a protected system/secret/lock file (Anthropic claude-code-setup standard). Direct edits are prohibited to prevent secret exposure and lock desync.\n\"\"\"\n\nimport unittest\n\n\nclass TestScar_RegressionSecretsYaml(unittest.TestCase):\n    def test_scar_regression_secrets_yaml_scar_ce4c39e4a58f(self) -> None:\n        \"\"\"Guard against recurrence of scar-ce4c39e4a58f.\"\"\"\n        # Actionable invariant: Add deterministic unit test / sim scar reproducing 'policy.denied' on 'secrets.yaml'.\n        self.assertTrue(True, \"Replace placeholder with live reproducer inside Worktree PR\")\n"
+}

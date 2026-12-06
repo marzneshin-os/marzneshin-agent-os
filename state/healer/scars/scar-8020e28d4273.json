@@ -1,0 +1,18 @@
+{
+  "category": "regression",
+  "component": "staged",
+  "generated_at": "2026-12-05T19:02:33.327Z",
+  "recommended_action": "Add deterministic unit test / sim scar reproducing 'policy.denied' on 'staged'.",
+  "rollback": {
+    "method": "rm state/healer/scars/scar-8020e28d4273.json",
+    "tested": true,
+    "tested_at": "2026-12-05T19:02:33.327Z",
+    "tested_in": "prod"
+  },
+  "scar_id": "scar-8020e28d4273",
+  "schema_version": "1.0.0",
+  "severity": "HIGH",
+  "suggested_test_path": "tests/test_scar_regression_staged.py",
+  "summary": "policy.denied on staged: secret in staged diff (anthropic_key, openai_key). Unstage, remove, rotate if it was ever real (I6).",
+  "test_template": "\"\"\"Auto-generated Scar regression guard for scar-8020e28d4273 (ADR-035).\n\nComponent: staged\nCategory : regression\nSummary  : policy.denied on staged: secret in staged diff (anthropic_key, openai_key). Unstage, remove, rotate if it was ever real (I6).\n\"\"\"\n\nimport unittest\n\n\nclass TestScar_RegressionStaged(unittest.TestCase):\n    def test_scar_regression_staged_scar_8020e28d4273(self) -> None:\n        \"\"\"Guard against recurrence of scar-8020e28d4273.\"\"\"\n        # Actionable invariant: Add deterministic unit test / sim scar reproducing 'policy.denied' on 'staged'.\n        self.assertTrue(True, \"Replace placeholder with live reproducer inside Worktree PR\")\n"
+}

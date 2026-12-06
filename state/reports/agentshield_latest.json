@@ -11,7 +11,7 @@
     {
       "rule_id": "AS-SEC-001",
       "severity": "LOW",
-      "file": "configs\\router.json",
+      "file": "configs/router.json",
       "line": 6,
       "description": "Potential OpenAI/Anthropic API Key leak (template fallback expression detected)",
       "remediation": "Use environment variables without hardcoded fallbacks. Redact via lib.redact."
@@ -19,7 +19,7 @@
     {
       "rule_id": "AS-SEC-001",
       "severity": "LOW",
-      "file": "configs\\router.json",
+      "file": "configs/router.json",
       "line": 17,
       "description": "Potential OpenAI/Anthropic API Key leak (template fallback expression detected)",
       "remediation": "Use environment variables without hardcoded fallbacks. Redact via lib.redact."
@@ -27,7 +27,7 @@
     {
       "rule_id": "AS-SEC-001",
       "severity": "LOW",
-      "file": "configs\\router.json",
+      "file": "configs/router.json",
       "line": 29,
       "description": "Potential OpenAI/Anthropic API Key leak (template fallback expression detected)",
       "remediation": "Use environment variables without hardcoded fallbacks. Redact via lib.redact."
@@ -35,11 +35,11 @@
     {
       "rule_id": "AS-SEC-001",
       "severity": "LOW",
-      "file": "configs\\router.json",
+      "file": "configs/router.json",
       "line": 35,
       "description": "Potential OpenAI/Anthropic API Key leak (template fallback expression detected)",
       "remediation": "Use environment variables without hardcoded fallbacks. Redact via lib.redact."
     }
   ],
-  "timestamp": "2026-12-05T08:41:50.783019+00:00"
+  "timestamp": "2026-12-06T12:59:26.550851+00:00"
 }

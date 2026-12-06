@@ -1,0 +1,42 @@
+{
+  "autonomy_granted": 1,
+  "branch_name": "evo/evo-9d25d3f558",
+  "created_at": "2026-12-05T19:03:33.731Z",
+  "estimated_cost_usd": 0.85,
+  "expert_id": "anthropic-engineering",
+  "gates": {
+    "checks": {
+      "adversarial_two_key": false,
+      "agentshield": true,
+      "health": false,
+      "rollback_tested": true,
+      "sim": false,
+      "verify": false
+    },
+    "evaluated_at": "2026-12-05T19:03:33.731Z",
+    "ready_for_l1_pr": false,
+    "reasons": [
+      "sim/ chaos scenarios not green (I11)",
+      "health.py regression floor not green",
+      "verify.py --all gates not green",
+      "Two-Key adversarial reviewer has not approved"
+    ]
+  },
+  "headless_agent_command": "RECON_GEMINI_MODEL=gemini-3.5-flash-lite python3 scripts/router_cli.py run --combo freellm-coding --proposal state/intel/proposals/evo-9d25d3f558.json --branch evo/evo-9d25d3f558",
+  "policy_decision": "require_approval",
+  "policy_reason": "infra_mutate at L1 requires approval from Owner",
+  "proposal_id": "evo-9d25d3f558",
+  "relevance_score": 0.81,
+  "rollback": {
+    "method": "git worktree remove --force ../evo/evo-9d25d3f558 && git branch -D evo/evo-9d25d3f558",
+    "tested": true,
+    "tested_at": "2026-12-05T19:03:33.731Z",
+    "tested_in": "prod"
+  },
+  "runner_backend": "api_worker",
+  "source_channel": "github",
+  "source_item_id": "intel-68e5b338321a",
+  "status": "proposed_l1",
+  "title": "anthropics/claude-code v2.1.337: v2.1.337",
+  "worktree_command": "python3 scripts/worktree_cli.py create evo/evo-9d25d3f558"
+}

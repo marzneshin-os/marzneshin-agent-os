@@ -75,3 +75,9 @@
 {"ts": "2026-12-05T08:09:01.528297+00:00", "domain": "docs.example.com", "action": "learn_route", "raw_chars": 2150, "compressed_chars": 611, "tokens_saved": 385, "savings_ratio": 0.7158}
 {"ts": "2026-12-05T13:13:49.953812+00:00", "domain": "docs.example.com", "action": "learn_route", "raw_chars": 2150, "compressed_chars": 611, "tokens_saved": 385, "savings_ratio": 0.7158}
 {"ts": "2026-12-05T13:13:49.973701+00:00", "domain": "docs.example.com", "action": "learn_route", "raw_chars": 2150, "compressed_chars": 611, "tokens_saved": 385, "savings_ratio": 0.7158}
+{"ts": "2026-12-06T12:22:48.752954+00:00", "domain": "docs.example.com", "action": "learn_route", "raw_chars": 2150, "compressed_chars": 611, "tokens_saved": 385, "savings_ratio": 0.7158}
+{"ts": "2026-12-06T12:22:48.836687+00:00", "domain": "docs.example.com", "action": "learn_route", "raw_chars": 2150, "compressed_chars": 611, "tokens_saved": 385, "savings_ratio": 0.7158}
+{"ts": "2026-12-06T13:11:44.159033+00:00", "domain": "docs.example.com", "action": "learn_route", "raw_chars": 2150, "compressed_chars": 611, "tokens_saved": 385, "savings_ratio": 0.7158}
+{"ts": "2026-12-06T13:11:44.281448+00:00", "domain": "docs.example.com", "action": "learn_route", "raw_chars": 2150, "compressed_chars": 611, "tokens_saved": 385, "savings_ratio": 0.7158}
+{"ts": "2026-12-06T16:54:44.545026+00:00", "domain": "docs.example.com", "action": "learn_route", "raw_chars": 2150, "compressed_chars": 611, "tokens_saved": 385, "savings_ratio": 0.7158}
+{"ts": "2026-12-06T16:54:44.563419+00:00", "domain": "docs.example.com", "action": "learn_route", "raw_chars": 2150, "compressed_chars": 611, "tokens_saved": 385, "savings_ratio": 0.7158}

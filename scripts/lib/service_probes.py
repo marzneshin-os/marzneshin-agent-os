@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import socket
 import subprocess
 import time
@@ -65,9 +66,85 @@ def measure_http_probe(
         }
 
 
+def _probe_process_windows(process_match: str, start: float) -> dict:
+    """Probe a background process on Windows (native Win32 + WSL fallback)."""
+    escaped = process_match.replace("'", "''")
+    ps_script = (
+        f"$m = '{escaped}'; "
+        "Get-CimInstance Win32_Process | Where-Object { "
+        "$_.ProcessId -ne $PID -and ("
+        "($_.CommandLine -and $_.CommandLine.IndexOf($m, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) "
+        "-or ($_.Name -and $_.Name.IndexOf($m, [System.StringComparison]::OrdinalIgnoreCase) -ge 0)"
+        ") } | Select-Object ProcessId,WorkingSetSize | ConvertTo-Json -Compress"
+    )
+    pids: list[int] = []
+    total_bytes = 0
+    try:
+        res = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", ps_script],
+            capture_output=True,
+            text=True,
+            timeout=6.0,
+        )
+        raw = res.stdout.strip()
+        if res.returncode == 0 and raw:
+            parsed = json.loads(raw)
+            items = parsed if isinstance(parsed, list) else [parsed]
+            for item in items:
+                if isinstance(item, dict) and item.get("ProcessId"):
+                    pids.append(int(item["ProcessId"]))
+                    ws = item.get("WorkingSetSize")
+                    if isinstance(ws, (int, float)):
+                        total_bytes += int(ws)
+    except Exception:
+        pass
+
+    if pids:
+        return {
+            "ok": True,
+            "pids": pids,
+            "rss_mb": round(total_bytes / (1024.0 * 1024.0), 2),
+            "latency_ms": round((time.perf_counter() - start) * 1000, 2),
+            "error": None,
+        }
+
+    # Fallback: check WSL2 processes when running on Windows host
+    wsl_exe = shutil.which("wsl.exe") or shutil.which("wsl")
+    if wsl_exe:
+        try:
+            wsl_res = subprocess.run(
+                [wsl_exe, "-e", "pgrep", "-f", process_match],
+                capture_output=True,
+                text=True,
+                timeout=5.0,
+            )
+            if wsl_res.returncode == 0:
+                wsl_pids = [int(p) for p in wsl_res.stdout.strip().splitlines() if p.isdigit()]
+                if wsl_pids:
+                    return {
+                        "ok": True,
+                        "pids": wsl_pids,
+                        "rss_mb": 0.0,
+                        "latency_ms": round((time.perf_counter() - start) * 1000, 2),
+                        "error": None,
+                    }
+        except Exception:
+            pass
+
+    return {
+        "ok": False,
+        "pids": [],
+        "rss_mb": 0.0,
+        "latency_ms": round((time.perf_counter() - start) * 1000, 2),
+        "error": f"No process matching '{process_match}' found",
+    }
+
+
 def measure_process_probe(process_match: str) -> dict:
     """Probe a background process by pattern match and calculate RSS memory."""
     start = time.perf_counter()
+    if os.name == "nt":
+        return _probe_process_windows(process_match, start)
     try:
         res = subprocess.run(
             ["pgrep", "-f", process_match],

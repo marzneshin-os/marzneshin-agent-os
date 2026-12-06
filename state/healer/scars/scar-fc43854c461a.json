@@ -1,0 +1,18 @@
+{
+  "category": "regression",
+  "component": "exp-test-guardrail-1796471016",
+  "generated_at": "2026-12-05T19:02:33.174Z",
+  "recommended_action": "Add deterministic unit test / sim scar reproducing 'guardrail.breached' on 'exp-test-guardrail-1796471016'.",
+  "rollback": {
+    "method": "rm state/healer/scars/scar-fc43854c461a.json",
+    "tested": true,
+    "tested_at": "2026-12-05T19:02:33.174Z",
+    "tested_in": "prod"
+  },
+  "scar_id": "scar-fc43854c461a",
+  "schema_version": "1.0.0",
+  "severity": "CRITICAL",
+  "suggested_test_path": "tests/test_scar_regression_exp_test_guardrail_1796471016.py",
+  "summary": "guardrail.breached on exp-test-guardrail-1796471016: guardrail.breached",
+  "test_template": "\"\"\"Auto-generated Scar regression guard for scar-fc43854c461a (ADR-035).\n\nComponent: exp-test-guardrail-1796471016\nCategory : regression\nSummary  : guardrail.breached on exp-test-guardrail-1796471016: guardrail.breached\n\"\"\"\n\nimport unittest\n\n\nclass TestScar_RegressionExpTestGuardrail1796471016(unittest.TestCase):\n    def test_scar_regression_exp_test_guardrail_1796471016_scar_fc43854c461a(self) -> None:\n        \"\"\"Guard against recurrence of scar-fc43854c461a.\"\"\"\n        # Actionable invariant: Add deterministic unit test / sim scar reproducing 'guardrail.breached' on 'exp-test-guardrail-1796471016'.\n        self.assertTrue(True, \"Replace placeholder with live reproducer inside Worktree PR\")\n"
+}
