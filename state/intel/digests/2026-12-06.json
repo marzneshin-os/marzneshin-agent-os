@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-06",
+  "dry_run": false,
+  "generated_at": "2026-12-06T07:48:00.657Z",
+  "items": [],
+  "schema_version": "1.0.0",
+  "stats": {
+    "accepted_count": 0,
+    "blocked_injection_count": 0,
+    "duplicate_count": 21,
+    "high_value_count": 0,
+    "raw_count": 52
+  }
+}
