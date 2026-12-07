@@ -35,6 +35,12 @@
     "score": 0.5,
     "seen_at": "2026-12-05T20:41:27.968Z"
   },
+  "sha256:36068245f2ec203d9dabbea05a5bd8ecd4de3793537520d85590a4b81dcf47c3": {
+    "expert_id": "simon-willison",
+    "item_id": "intel-36068245f2ec",
+    "score": 0.31,
+    "seen_at": "2026-12-07T08:33:41.333Z"
+  },
   "sha256:469d3e7a51034951b3565a1c3248223df9073eff36e86898705e89c98fbf1406": {
     "expert_id": "openai-engineering",
     "item_id": "intel-469d3e7a5103",
@@ -76,6 +82,24 @@
     "item_id": "intel-ac7207bb2111",
     "score": 0.44,
     "seen_at": "2026-12-05T20:41:27.972Z"
+  },
+  "sha256:aed19c6b45937e92865cb016c0ec40f1f5ec8a343a5b8bc05a79e3b4a26ef5b4": {
+    "expert_id": "arxiv-agent-systems",
+    "item_id": "intel-aed19c6b4593",
+    "score": 0.28,
+    "seen_at": "2026-12-07T08:33:41.340Z"
+  },
+  "sha256:bff04f5f9794ce80de971b6e51ebb598c82c19f132f060f77d2a1a649527f010": {
+    "expert_id": "arxiv-agent-systems",
+    "item_id": "intel-bff04f5f9794",
+    "score": 0.28,
+    "seen_at": "2026-12-07T08:33:41.339Z"
+  },
+  "sha256:d1b2a701a867833dd95fa56dfe8caf28269fe4918c59078283f1888bc4e6e777": {
+    "expert_id": "simon-willison",
+    "item_id": "intel-d1b2a701a867",
+    "score": 0.26,
+    "seen_at": "2026-12-07T08:33:41.332Z"
   },
   "sha256:d367262a51b17f3fb3828f5a89cd60cb92d091332774436558f9c2fe627b7879": {
     "expert_id": "arxiv-agent-systems",
