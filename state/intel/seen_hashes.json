@@ -1,9 +1,21 @@
 {
+  "sha256:06eb5b5c08216a879a9b86eb135262beb845d0e3e9c6879de44fdc4a86312931": {
+    "expert_id": "google-deepmind-adk",
+    "item_id": "intel-06eb5b5c0821",
+    "score": 0.36,
+    "seen_at": "2026-12-08T18:46:25.071Z"
+  },
   "sha256:0800e7b6ceb507f8f306157d7f28bf94cd8d97ca7bdc1f091070f6256405e038": {
     "expert_id": "google-deepmind-adk",
     "item_id": "intel-0800e7b6ceb5",
     "score": 0.38,
     "seen_at": "2026-12-05T20:41:27.972Z"
+  },
+  "sha256:080df9d1dd92f75bbef789502fdc955a2c7f5791baa7b8b2c75cf6a451f39080": {
+    "expert_id": "arxiv-agent-systems",
+    "item_id": "intel-080df9d1dd92",
+    "score": 0.28,
+    "seen_at": "2026-12-08T18:46:25.093Z"
   },
   "sha256:08e0e96006c245bce38ed263a7d0f157d8866f7b334f9323dca8bfa5c64bfa7c": {
     "expert_id": "arxiv-agent-systems",
@@ -23,11 +35,29 @@
     "score": 0.4,
     "seen_at": "2026-12-05T20:41:27.975Z"
   },
+  "sha256:1ae4623c29e9a035c2a347108f159b3303572923288693efa73b9fb87d8483b8": {
+    "expert_id": "google-deepmind-adk",
+    "item_id": "intel-1ae4623c29e9",
+    "score": 0.3,
+    "seen_at": "2026-12-08T18:46:25.073Z"
+  },
+  "sha256:1fdc3bd937d008d038ee970606d1b795b621cead52a4f4e56adb3d2463b275a9": {
+    "expert_id": "google-deepmind-adk",
+    "item_id": "intel-1fdc3bd937d0",
+    "score": 0.42,
+    "seen_at": "2026-12-08T18:46:25.073Z"
+  },
   "sha256:210ed74e232ec29ead2051e76f14afa2a2070eab95a18360f75909430c52ab87": {
     "expert_id": "anthropic-engineering",
     "item_id": "intel-210ed74e232e",
     "score": 0.34,
     "seen_at": "2026-12-05T20:41:27.965Z"
+  },
+  "sha256:229e7f3fde6e1dbeda4039c047269a750d350211a17eefdc5b12962660ca6f98": {
+    "expert_id": "cloudflare-engineering",
+    "item_id": "intel-229e7f3fde6e",
+    "score": 0.41,
+    "seen_at": "2026-12-08T18:46:25.090Z"
   },
   "sha256:26fd04f67be2abb088582832887d747e091e86d0bae43d138384610623b18d47": {
     "expert_id": "arxiv-agent-systems",
@@ -89,11 +119,23 @@
     "score": 0.29,
     "seen_at": "2026-12-05T20:41:27.987Z"
   },
+  "sha256:942526bdcdc4d24b7fd3b71246ff96e134dd611fefd6f01a41213dba5d1614f6": {
+    "expert_id": "arxiv-agent-systems",
+    "item_id": "intel-942526bdcdc4",
+    "score": 0.34,
+    "seen_at": "2026-12-08T18:46:25.095Z"
+  },
   "sha256:9e26f8320431cc87c47881eb010033505055e52046ab2a1dac3bbca2d598be3d": {
     "expert_id": "pydantic-engineering",
     "item_id": "intel-9e26f8320431",
     "score": 0.62,
     "seen_at": "2026-12-05T20:41:27.985Z"
+  },
+  "sha256:a16dac773cdd92b86a43b8cc0d580bd86b0219c325b9fb49f0ef39c9a91afdb7": {
+    "expert_id": "arxiv-agent-systems",
+    "item_id": "intel-a16dac773cdd",
+    "score": 0.46,
+    "seen_at": "2026-12-08T18:46:25.096Z"
   },
   "sha256:a41d7d49ab0c5a1616170992286bcb1f25d846dbf35b0047681a8c52a81e5dd8": {
     "expert_id": "google-deepmind-adk",
@@ -137,6 +179,18 @@
     "score": 0.28,
     "seen_at": "2026-12-05T20:41:27.994Z"
   },
+  "sha256:db220457573c4945f8231115de3b10d3ae8ae63b3f55604f153b1c2554f0b28e": {
+    "expert_id": "arxiv-agent-systems",
+    "item_id": "intel-db220457573c",
+    "score": 0.58,
+    "seen_at": "2026-12-08T18:46:25.094Z"
+  },
+  "sha256:e04b4445d32e39a3741945b97070e472b4c2717730d75365795cdf86334d56f8": {
+    "expert_id": "arxiv-agent-systems",
+    "item_id": "intel-e04b4445d32e",
+    "score": 0.28,
+    "seen_at": "2026-12-08T18:46:25.093Z"
+  },
   "sha256:e181e3738ac162d24a35902fb6abf2bda675451e4f1e58f4961c069e909e3438": {
     "expert_id": "arxiv-agent-systems",
     "item_id": "intel-e181e3738ac1",
@@ -148,6 +202,12 @@
     "item_id": "intel-ea951aa504a6",
     "score": 0.55,
     "seen_at": "2026-12-05T20:41:27.961Z"
+  },
+  "sha256:f15e2cf6d688cd6256a1f819c2eb72ce8448d4aae6fda7e1d7746864f215a3ba": {
+    "expert_id": "cloudflare-engineering",
+    "item_id": "intel-f15e2cf6d688",
+    "score": 0.32,
+    "seen_at": "2026-12-08T18:46:25.091Z"
   },
   "sha256:f2166b2e09f4cd534d23683f1180fc8ce0103c174da2c3be60c308059845d994": {
     "expert_id": "google-deepmind-adk",

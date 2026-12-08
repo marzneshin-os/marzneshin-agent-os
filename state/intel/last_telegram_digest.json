@@ -2,14 +2,14 @@
   "channels_attempted": [
     {
       "channel": "telegram",
-      "detail": "{\"ok\":true,\"result\":{\"message_id\":19,\"from\":{\"id\":9151785215,\"is_bot\":true,\"first_name\":\"Marzneshin Ops Alerts\",\"username\":\"marzneshin_ops_alerts_bot\"},\"chat\":{\"id\":299770440,\"first_name\":\"P.b\",\"username\":\"peymanm_b\",\"type\":\"private\"},\"date\":1796696297,\"text\":\"[INFO] Marzneshin Daily Tech-Intel Dige",
+      "detail": "{\"ok\":true,\"result\":{\"message_id\":20,\"from\":{\"id\":9151785215,\"is_bot\":true,\"first_name\":\"Marzneshin Ops Alerts\",\"username\":\"marzneshin_ops_alerts_bot\"},\"chat\":{\"id\":299770440,\"first_name\":\"P.b\",\"username\":\"peymanm_b\",\"type\":\"private\"},\"date\":1796755586,\"text\":\"[INFO] Marzneshin Daily Tech-Intel Dige",
       "ok": true,
       "status": 200
     }
   ],
-  "digest_hash": "00e7cae0ad6d2228",
+  "digest_hash": "bb507fa7b425ceed",
   "items_included": 5,
   "last_sent_date": "2026-12-08",
   "pending_proposals": 2,
-  "sent_at": "2026-12-08T02:18:17.504Z"
+  "sent_at": "2026-12-08T18:46:26.310Z"
 }
