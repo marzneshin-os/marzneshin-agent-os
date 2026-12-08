@@ -29,6 +29,12 @@
     "score": 0.34,
     "seen_at": "2026-12-05T20:41:27.965Z"
   },
+  "sha256:26fd04f67be2abb088582832887d747e091e86d0bae43d138384610623b18d47": {
+    "expert_id": "arxiv-agent-systems",
+    "item_id": "intel-26fd04f67be2",
+    "score": 0.28,
+    "seen_at": "2026-12-08T02:18:16.737Z"
+  },
   "sha256:2b12a00205918442ffbe041ae4e1a63bada85a3a3381c8e44a6df13501f945f4": {
     "expert_id": "google-deepmind-adk",
     "item_id": "intel-2b12a0020591",
@@ -53,11 +59,29 @@
     "score": 0.88,
     "seen_at": "2026-12-05T20:41:27.963Z"
   },
+  "sha256:669dfb9ad5aba6ba398623bbe89cc5c318d98a056f746b5951aa1f9996dc167f": {
+    "expert_id": "google-deepmind-adk",
+    "item_id": "intel-669dfb9ad5ab",
+    "score": 0.44,
+    "seen_at": "2026-12-08T02:18:16.720Z"
+  },
   "sha256:68e5b338321a2c405c98f1b1b9af74f35a262e2f8b577594cf5e9ff93f201fff": {
     "expert_id": "anthropic-engineering",
     "item_id": "intel-68e5b338321a",
     "score": 0.81,
     "seen_at": "2026-12-05T20:41:27.960Z"
+  },
+  "sha256:6b362fbb60b8fef8c2e7e2d82f00d7355a929edcb716d4ab4903908434e9af09": {
+    "expert_id": "arxiv-agent-systems",
+    "item_id": "intel-6b362fbb60b8",
+    "score": 0.28,
+    "seen_at": "2026-12-08T02:18:16.737Z"
+  },
+  "sha256:6c86e3873939116ec1c2e6f8db831acce1b076e29529ff6e5536e64b3e3d6521": {
+    "expert_id": "anthropic-engineering",
+    "item_id": "intel-6c86e3873939",
+    "score": 0.67,
+    "seen_at": "2026-12-08T02:18:16.710Z"
   },
   "sha256:6fbafda4d7dcf5dc272d33f4ed853ded3d12cd9c980aa54d27a4930e6fa4acf8": {
     "expert_id": "pydantic-engineering",
@@ -88,6 +112,12 @@
     "item_id": "intel-aed19c6b4593",
     "score": 0.28,
     "seen_at": "2026-12-07T08:33:41.340Z"
+  },
+  "sha256:b1faaafc2fde85a444af53ab93783cb2226eb445ff8195b3b8b40842865c4f56": {
+    "expert_id": "openai-engineering",
+    "item_id": "intel-b1faaafc2fde",
+    "score": 0.66,
+    "seen_at": "2026-12-08T02:18:16.722Z"
   },
   "sha256:bff04f5f9794ce80de971b6e51ebb598c82c19f132f060f77d2a1a649527f010": {
     "expert_id": "arxiv-agent-systems",
