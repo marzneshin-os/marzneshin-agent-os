@@ -14,7 +14,7 @@
   "canary": {
     "active_experiments": 0
   },
-  "compacted_event_hash": "sha256:708cd0f8cec282da9c0f61f3a3035a78e8be9e529d53c5573671e148cf6fdc15",
+  "compacted_event_hash": "sha256:e19db53b8f3af1c8eed1a82fffc67c38859e300123ad75120c9f042f3f65c2df",
   "compacted_from": {
     "actor_seq_watermarks": {
       "prod:agent-adversarial-reviewer": 3,
@@ -41,28 +41,28 @@
       "prod:system-a2a-router": 2,
       "prod:system-bootstrap": 3,
       "prod:system-coldrestore": 29,
-      "prod:system-compact": 448,
+      "prod:system-compact": 449,
       "prod:system-events": 5,
       "prod:system-reaper": 14,
       "prod:system-system": 255,
       "prod:system-watchdog": 20971
     },
-    "event_count": 11,
-    "event_hash": "sha256:708cd0f8cec282da9c0f61f3a3035a78e8be9e529d53c5573671e148cf6fdc15",
-    "until_ts": "2026-12-09T16:37:23.229Z",
+    "event_count": 12,
+    "event_hash": "sha256:e19db53b8f3af1c8eed1a82fffc67c38859e300123ad75120c9f042f3f65c2df",
+    "until_ts": "2026-12-09T18:36:57.318Z",
     "window": [
       "2026-12-07",
       "2026-12-09"
     ]
   },
-  "compacted_from_events": 11,
+  "compacted_from_events": 12,
   "experiments": {
     "active": 0,
     "killed": 0,
     "shipped": 0,
     "total": 0
   },
-  "generated_at": "2026-12-09T16:37:23.229Z",
+  "generated_at": "2026-12-09T18:36:57.318Z",
   "generated_by": "compact.py",
   "growth": {
     "funnel_overall_conversion": 0.0,
@@ -70,16 +70,16 @@
     "paid_users": 0
   },
   "kill_switch": {
-    "fail_closed_engaged": true,
-    "freshness_s": 42078.094136,
+    "fail_closed_engaged": false,
+    "freshness_s": 0.487346,
     "global": false,
-    "read_at": "2026-12-09T16:37:23.222Z",
+    "read_at": "2026-12-09T18:36:57.314Z",
     "read_from": [
       "K1:state/KILL",
       "K2:env/KILL_SWITCH"
     ],
     "scoped": [],
-    "verdict": "unknown"
+    "verdict": "running"
   },
   "kpis": {
     "crash_rate": 0.1765,
